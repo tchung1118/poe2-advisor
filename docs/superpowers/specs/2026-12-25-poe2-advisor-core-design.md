@@ -1,6 +1,15 @@
 # PoE2 Advisor — Core Design
 
-Date: 2026-12-25 · Status: draft for review (rev 5) · Scope: design only, nothing built yet
+Date: 2026-12-25 · Status: draft for review (rev 6) · Scope: design only, nothing built yet
+
+## What changed in rev 6
+
+- **Backrooms is an interface (§10.1).** An agent session in a backrooms
+  workspace can drive the tool through an **MCP server** (`poe2a mcp`) and a
+  project skill. The no-invented-numbers rule moves into the tools: every
+  result carries evidence, and the agent must pass `check` before answering.
+  The CLI gets `--json` with versioned schemas on every command. A new
+  milestone, M10, delivers this.
 
 ## What changed in rev 5
 
@@ -77,6 +86,9 @@ what gets built) or **[Skim]** (reference, low risk).
 5. **Curated builds (§9) [Check].** At least 15 known-good endgame builds,
    which I draft and you review. With our own engine they have to be
    imported from PoB codes, and that importer is part of the MVP.
+6. **Backrooms as an interface (§10.1) [Check].** My reading is "an agent in a
+   backrooms workspace runs the tool via MCP and writes the answer, gated by
+   `check`". Is that what you meant?
 
 ### Calls I made, worth a quick look
 
@@ -157,6 +169,7 @@ budget**, so they're solved together, not one after another (§8).
 | Stat scope | Distinct stat ids: **1,600** on the passive tree, **528** on normal rare-item mods (prefixes and suffixes), **6,052** across all mods. |
 | poe.ninja | `/poe2/builds` and `/swagger` return 403. The economy exchange endpoint works for `type=Currency` and `Fragments`. It **returned nothing for the unique types** I tried (`UniqueWeapon`, `UniqueArmour`, `UniqueAccessory`, `UniqueJewel`). |
 | Official meta data | The GGG ladder for PoE2 gives the **top 1,000 only**, with name, level, class (which carries the ascendancy) and depth. It has no skills, gear or tree. It needs a confidential OAuth client (`service:leagues:ladder`). Character details (gear, skills, passives) are available only for the **authorizing user's own** characters. |
+| MCP from Rust | The **official Rust MCP SDK** `rmcp` (`modelcontextprotocol/rust-sdk`) is maintained; crate 3.17.0, updated 2026-12-22. |
 | Claude API from Rust | There is **no official Anthropic Rust SDK**, so we call the Messages API over HTTP. Default model `claude-opus-5-5`. |
 
 **Consequence:** there is **no legitimate, automatic source of "what skills
@@ -211,13 +224,14 @@ output. Doing it over HTTP is cheaper than maintaining a second language.
   │ advise: problems (§8.1) · gear profile (§8.2) · │
   │ optimizer (§8.3) · [later] differ+starters (§7) │
   └──────────┬──────────────────────────────────────┘
-             │ read-only tools: query_data, explain_calc, get_build, …
-  ┌──────────▼──────────┐
-  │ LLM (Claude, HTTP)  │  structured output: claims[] → cite_ids[]
-  │ + citation checker  │  rejects any number not in a tool result
-  └──────────┬──────────┘
-             ▼
-     CLI (clap) → Markdown report + Build JSON + PoB code (export, for you to open in PoB)
+             │ one set of read-only operations (§10.1): query, evaluate, explain, suggest, check
+     ┌───────┴─────────────────┬───────────────────────────────┐
+     ▼                         ▼                               ▼
+  CLI (clap, --json)      MCP server (`poe2a mcp`)        built-in narrator
+  humans + scripts        agents: Claude Code in          LLM (Claude, HTTP) +
+                          backrooms workspaces, etc.      citation checker
+     │                         │                               │
+     └──── Markdown report · Build JSON · PoB code · evidence JSON (cite_ids) ────┘
 
   manual, rare:  answer-key harness → PoB2 headless → fixtures/answer-key/*.json (committed)
 ```
@@ -697,22 +711,99 @@ Each entry has:
 
 ```
 poe2-advisor/
-  Cargo.toml  mise.toml  README.md
+  Cargo.toml  mise.toml  README.md  CLAUDE.md  .mcp.json
   crates/
     sources/   repoe, ggg_tree, wiki, notes, economy, ladder   # fetch → data/raw
     snapshot/  normalize raw → Snapshot (typed), cite_ids, version index
     engine/    stats (id → Mod table), offence, defence, enemy models, breakdown, coverage
     build/     schema, validate, pob_code (import/export), stat_translations reverse
     advise/    problems, gear_profile, optimizer, [later] diff, starters
-    llm/       http client, tools, cite_check, prompts/
-    cli/       poe2a binary
+    ops/       the shared read-only operations + evidence (§10.1)
+    llm/       http client, built-in narrator, cite_check, prompts/
+    mcp/       MCP server over ops (rmcp, stdio)
+    cli/       poe2a binary (CLI + `poe2a mcp`)
   ref/builds/*.yaml   eval/builds/*.yaml   eval/backtest/<league>.yaml
   fixtures/           (small committed data slices, in-game measurements)
   tools/answer-key/   (PoB2 headless harness: Lua bridge; run by hand to refresh fixtures/answer-key/)
   vendor/pob/<tag>/   (gitignored)
   data/               (gitignored)
-  docs/superpowers/{specs,plans}/
+  schemas/           (versioned JSON schemas for --json output and MCP tool results)
+  .claude/skills/poe2-advisor/SKILL.md   (how agents use the tools; always run `check`)
+  docs/math/  docs/superpowers/{specs,plans}/
 ```
+
+### 10.1 Interfaces, including backrooms (rev 6) [Check]
+
+**What you said:** backrooms is a possible interface into these tools. I read
+that as: **an agent session in a backrooms workspace (Claude Code, like this
+one) drives the tool**. It runs the commands, reads the results and writes
+the answer. Rev 6 designs for that as a first-class interface next to the
+CLI. If you meant something else, for example backroomsd posting reports,
+say so in review.
+
+**One core, three front ends.** All three call the same read-only
+operations:
+
+| Operation | What it returns |
+|---|---|
+| `status` | Snapshots on disk, game version, data freshness |
+| `query` | Gems, mods, passives, uniques by id or name, with cite_ids |
+| `import` | PoB code → Build JSON + coverage + unmatched lines |
+| `evaluate` | Build → per-problem table (§8.1) with values, thresholds, pass/fail |
+| `explain` | Build + number → the calculation tree (§6.7) |
+| `suggest` | Ascendancy/skill → Build + evaluation + PoB code (long-running, with a time budget) |
+| `compare` | Two builds, or one build on two snapshots → Δ per problem |
+| `check` | A Markdown answer + evidence JSON → citation check result |
+
+1. **CLI** for humans and scripts.
+   - Every command has `--json` output with **versioned schemas**, published
+     in `schemas/`.
+   - Never interactive; meaningful exit codes; progress goes to stderr.
+2. **MCP server** (`poe2a mcp`, stdio, using the official Rust MCP SDK
+   `rmcp`).
+   - The same operations are exposed as tools, so an agent in a backrooms
+     workspace calls them natively.
+   - The repo ships `.mcp.json` so Claude Code picks it up automatically.
+3. **Built-in narrator** (Claude over HTTP, needs an API key). For people
+   using the CLI without an agent.
+
+**"Bring your own agent" keeps the no-invented-numbers rule.** When an agent
+in backrooms writes the answer, it isn't our LLM layer, so the rule moves
+into the tools:
+
+- Every tool result includes `evidence`: each number with its cite_id and
+  source.
+- The agent must run `check` on its draft before showing it. `check` uses the
+  same citation checker and fails any number not present in the evidence.
+- A **project skill** (`.claude/skills/poe2-advisor/SKILL.md`) tells agents:
+  - which tools to call for which question;
+  - to always run `check`;
+  - to show failed problems and "can't evaluate yet" honestly;
+  - never to fill gaps from memory.
+
+  A short project `CLAUDE.md` points to it.
+
+**Running inside a backrooms workspace** (constraints I verified in this
+container):
+
+- Toolchains come from mise (`mise.toml` in the repo: rust, and luajit only
+  for the optional answer-key refresh). There's no sudo and no system Python.
+- **The data directory is configurable** (`POE2A_DATA`, default
+  `~/.local/share/poe2a`). It isn't `/cache`, which is shared between
+  workspaces and shouldn't hold one task's data.
+  - First use runs `poe2a snapshot fetch` (GitHub + wiki, polite rate
+    limits).
+  - Later sessions reuse the snapshot if the home folder persists, or fetch
+    it again.
+- pathofexile.com is behind Cloudflare from here (403), so patch notes come
+  from the wiki or a pasted file. GGG ladder OAuth secrets, if ever used,
+  come from env vars and are never stored in the repo or in memory.
+- `suggest` respects `--time-budget` (default 60 s) so agent tool calls don't
+  hang.
+
+**Built-in narrator vs agent.** Both are in the MVP. The built-in one is
+small, about one tool loop, and it lets you run without an agent. The MCP
+path is cheaper to build and is likely how you'll use it most.
 
 ## 11. MVP and milestones (each is one or a few small stacked PRs) [Check]
 
@@ -727,10 +818,11 @@ poe2-advisor/
 | M6 | **Engine 3, damage over time:** ignite, poison, bleed, DoT skills; stacking and duration | Within 2% on DoT builds; one golden test per mechanic |
 | M7 | **Engine 4, triggers:** energy, cooldowns, trigger rate from the engine's own event rates; combined DPS | Within 2% on trigger builds |
 | M8 | Gear profile + thresholds (p25) + unique-price spike | Calibration test passes |
-| M9 | **Goal 3:** `poe2a suggest --asc X --skill Y` (chassis → re-gear → optimize → evaluate → LLM report + cite check) | ≥4/5 held-out eval pairs pass; honest failures; checker green |
-| M10+ | One problem at a time: P7 recovery, P8 ailments/stun, minions, totems. Then goal 1 (notes parser, data diff, starters, backtest) | Each has its own expected values and PR |
+| M9 | **Goal 3:** `poe2a suggest --asc X --skill Y` (chassis → re-gear → optimize → evaluate → built-in narrator + `check`) | ≥4/5 held-out eval pairs pass; honest failures; checker green |
+| M10 | **Agent interface:** `ops` behind an MCP server (`poe2a mcp`), `.mcp.json`, project skill + CLAUDE.md, published schemas (`--json` exists from the first CLI command) | A Claude Code session in a fresh backrooms workspace can go from `status` to a checked `suggest` answer using only the MCP tools |
+| M11+ | One problem at a time: P7 recovery, P8 ailments/stun, minions, totems. Then goal 1 (notes parser, data diff, starters, backtest) | Each has its own expected values and PR |
 
-**MVP = M0–M9.** The engine milestones (M4–M7) are the bulk of the work.
+**MVP = M0–M10.** The engine milestones (M4–M7) are the bulk of the work.
 Each adds one area, comes with its own `docs/math/` pages, and is checked
 against the frozen expected values.
 
@@ -750,7 +842,7 @@ against the frozen expected values.
    personal.*
 5. **GGG OAuth app for ladder data.** Only goal 1 needs it. *Default: not
    needed for the MVP.*
-6. **Interface.** *Default: a CLI that writes Markdown, JSON and a PoB code.*
+6. **Interface (§10.1).** *Default: CLI + MCP server for agents in backrooms + built-in narrator, all in the MVP.* Is "an agent in a backrooms workspace drives the tool" what you meant by backrooms as an interface?
 
 ## 13. Risks [Skim]
 
