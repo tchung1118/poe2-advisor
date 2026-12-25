@@ -199,7 +199,7 @@ mod tests {
      "path": "gems.json", "key": "Fireball", "fetched_at": null}
   ],
   "gems": {"Fireball": {"id": "Fireball", "name": "Fireball", "tags": ["fire"], "kind": "active",
-    "levels": [{"level": 1, "stats": {"damage": 1.5}, "cost": {"mana": 10.0}}],
+    "levels": [{"level": 1, "stats": {"damage": 1.5, "area": 2.0}, "cost": {"mana": 10.0}}],
     "cite": "repoe@abc123:gems.json#Fireball"}},
   "skills": {"Fireball": {"id": "Fireball", "types": ["spell"], "cast_time_ms": 800,
     "levels": [{"level": 1, "stats": {"damage": 1.5}}],
@@ -220,7 +220,9 @@ mod tests {
     "cite": "repoe@abc123:bases.json#Ring"}},
   "stat_text": {"life": [{"text": "+# to life", "condition": null}]},
   "monsters": {"1": {"life": 100.0, "armour": 1.0, "evasion": 2.0, "accuracy": 3.0,
-    "physical_damage": 9.15999984741211}}
+    "physical_damage": 9.15999984741211},
+    "10": {"life": 110.0, "armour": 1.0, "evasion": 2.0, "accuracy": 3.0, "physical_damage": 1.0},
+    "2": {"life": 102.0, "armour": 1.0, "evasion": 2.0, "accuracy": 3.0, "physical_damage": 1.0}}
 }"#;
 
     fn load() -> Snapshot {
@@ -254,10 +256,39 @@ mod tests {
         let a = load();
         let s1 = to_canonical_json(&a);
         assert_eq!(s1, to_canonical_json(&a));
-        let v: serde_json::Value = serde_json::from_str(&s1).unwrap();
-        let keys: Vec<&String> = v.as_object().unwrap().keys().collect();
-        let mut sorted = keys.clone();
-        sorted.sort();
-        assert_eq!(keys, sorted);
+
+        // Check the raw text: parsing into serde_json::Value would re-sort keys and hide regressions.
+        let at = |from: usize, needle: &str| {
+            from + s1[from..]
+                .find(needle)
+                .unwrap_or_else(|| panic!("missing {needle}"))
+        };
+
+        // Struct fields keep declaration order (not alphabetical); this documents the contract.
+        let mut pos = 0;
+        for key in [
+            "schema_version",
+            "game_version",
+            "built_from",
+            "gems",
+            "skills",
+            "mods",
+            "passives",
+            "uniques",
+            "bases",
+            "stat_text",
+            "monsters",
+        ] {
+            pos = at(pos, &format!("\n  \"{key}\":")) + 1;
+        }
+
+        // Map keys are sorted: string-keyed nested map (input order was damage, area).
+        let g = at(0, "\"gems\"");
+        assert!(at(g, "\"area\"") < at(g, "\"damage\""));
+
+        // Integer-keyed map is in numeric order (input order was 1, 10, 2).
+        let m = at(0, "\"monsters\": {");
+        let (k1, k2, k10) = (at(m, "\"1\": {"), at(m, "\"2\": {"), at(m, "\"10\": {"));
+        assert!(k1 < k2 && k2 < k10);
     }
 }
