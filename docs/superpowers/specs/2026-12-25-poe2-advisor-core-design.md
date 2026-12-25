@@ -1,6 +1,16 @@
 # PoE2 Advisor — Core Design
 
-Date: 2026-12-25 · Status: draft for review (rev 7) · Scope: design only, nothing built yet
+Date: 2026-12-25 · Status: draft for review (rev 8) · Scope: design only, nothing built yet
+
+## What changed in rev 8
+
+- **Gear profile, using your rules (§8.2):**
+  - mid-tier rare mods, plus 1–2 higher-tier **core mods**, which the
+    optimizer puts where they add the most bossing DPS;
+  - at most 2 uniques;
+  - **core uniques are never left out**. The engine decides what counts as
+    core, with stated tests, and core uniques are exempt from the
+    boss-drop filter.
 
 ## What changed in rev 7
 
@@ -93,9 +103,15 @@ what gets built) or **[Skim]** (reference, low risk).
 2. **The problem list and the bar (§8.1) [Check].** Which problems are gates,
    which are trade-offs, and where each threshold comes from. The thresholds
    are the 25th percentile (p25) of known-good builds.
-3. **"Not too expensive" (§8.2) [Decide].** Unchanged from rev 3: mid-tier
-   rare mods and at most 2 uniques, none boss-only. poe.ninja has no unique
-   prices that I could find.
+3. **"Not too expensive" (§8.2) [Check].** These are your rules from rev 8:
+   - mid-tier rare mods, plus **1–2 core mods** at a higher tier, chosen by
+     how much they add to bossing DPS;
+   - at most 2 uniques;
+   - **core uniques always included.** "Core" is decided by the engine: the
+     unique enables the main mechanism, or removing it breaks a gate or costs
+     more than 40% of bossing DPS.
+   - Two readings to confirm: core mods are counted per build, and the
+     2-unique limit counts core ones.
 4. **MVP cut (§11) [Check].** It is now M0–M10. DoT and triggers add two
    engine milestones (hits → DoT → triggers, each a small PR). The agent
    interface comes early, at M2, so you can try each milestone from a backrooms
@@ -590,26 +606,59 @@ The report shows each problem with:
 - the breakdown;
 - failures shown honestly, never hidden.
 
-### 8.2 "Not too expensive": the modest gear profile (my call)
+### 8.2 "Not too expensive": the modest gear profile (your rules, rev 8)
 
 Rare-item prices aren't knowable legitimately: the trade site has no
 documented API, and we don't scrape it. Cost is controlled by **what gear is
-allowed**:
+allowed**. These are your rules, with my reading in *italics*.
 
-- **Rares:**
-  - slot templates, meaning a base type plus mod groups;
-  - each mod capped at **mid tier**, for example at most the 3rd-best tier
-    for the item level (tiers from RePoE `mods.json`, config);
-  - normal prefix and suffix counts only.
-- **Uniques:** at most N per build (default 2), and none that are:
-  - boss-only or drop-restricted, using wiki `drop_monsters`,
-    `is_drop_restricted` and `drop_areas` as a cited rarity proxy;
-  - above a price cap, **if** a price source exists.
+**Rares**
+- Slot templates: a base type plus mod groups.
+- **Every mod is capped at mid tier**: at most the 3rd-best tier for the
+  item level (tiers from RePoE `mods.json`, config). Normal prefix and suffix
+  counts only.
+- **Plus 1–2 "core mods" above the cap.** *Default: 2 per build, not per
+  item, at up to the best tier (all config).* They go where they matter
+  most:
+  - The optimizer chooses them, **ranked by how much they add to bossing DPS
+    (P5)** or by how much they help a failing gate pass.
+  - Typical examples are +skill levels on the weapon or a key damage mod.
+    Those are examples only; the choice is computed, not hard-coded.
+- The report marks each core mod ("T1 allowed: core mod #1, +X% bossing
+  DPS"), so you can see where the money goes.
+
+**Uniques**
+- **Core uniques are always included.** A unique is **core** when the build's
+  main mechanism depends on it. The engine checks this; I don't guess it. It
+  is core if **any** of these hold:
+  1. It **grants or enables** something the boss or clear skill relies on:
+     it grants the skill, it is the trigger source, or it changes damage
+     type or conversion in a way the main skill uses.
+  2. **Removing it breaks the build.** Replace it with the best rare allowed
+     in that slot and re-run the optimizer briefly. If that makes a gate
+     fail, or bossing DPS fall more than **40%** (config), it is core.
+  3. The **reference build the chassis came from** has it marked as core in
+     `ref/builds/*.yaml`. I mark these while curating, with a reason, and
+     you review them.
+- Core uniques are **exempt from the chase filter**. If a boss-only unique is
+  core, it stays, and the report flags it: "core unique, boss drop, likely
+  expensive".
+- **Other uniques:** *at most 2 uniques in total, counting core ones*, and
+  none of the others may be chase (boss-only or drop-restricted, using wiki
+  `drop_monsters`, `is_drop_restricted` and `drop_areas` as a cited proxy),
+  or above a price cap if a price source exists.
+  - If a build has more than 2 core uniques, they all stay and no other
+    uniques are added. The report says why.
 - **Prices:** poe.ninja PoE2 currency works, but unique types returned
-  nothing. This is a **spike in M6**. If no documented source turns up, the
+  nothing. This is a **spike in M9**. If no documented source turns up, the
   report says "price not checked".
-- The report lists the uniques it needs, with their drop source, and the
-  rare mods it needs, with their tier, so you can judge cost yourself.
+
+**The report lists:**
+- every unique, marked core or optional, with the reason it's core and its
+  drop source;
+- every rare, with mod tiers and core mods marked;
+
+so you can judge the cost yourself.
 
 ### 8.3 Pipeline
 
@@ -665,8 +714,11 @@ allowed**:
 - **How reference builds are re-geared: trim in place.**
   - Each reference build keeps its own item bases and mod groups. Every mod
     is capped at the profile's tier.
-  - Disallowed uniques are replaced with a rare of the same slot carrying
-    the stat groups the unique gave, where regular mods offer them.
+  - Each reference build gets the same 2 core-mod allowance and keeps its
+    **core uniques** (§8.2).
+  - Non-core uniques beyond what the profile allows are replaced with a rare
+    of the same slot carrying the stat groups the unique gave, where regular
+    mods offer them.
   - There are no generic per-archetype templates in the MVP. `suggest` uses
     the chassis' trimmed items as its templates.
 - **Which builds the answer key checks.** It checks both the **builds as
@@ -869,10 +921,11 @@ against the frozen expected values.
    PoB is run by hand, never by the tool or CI. Where we think PoB is wrong,
    a sourced override wins. Without it, we fall back to in-game numbers you
    record by hand.
-2. **Is "modest gear" what you mean by not too expensive? (§8.2)** *Default:
-   at most the 3rd-best mod tier, at most 2 non-chase uniques, all config.*
-   Budgets in divines need rare-item pricing, which is goal 2 and has no
-   legitimate source today.
+2. **Modest gear, as you defined it (§8.2).** Two readings to confirm:
+   - *Core mods: 2 per build, not per item.*
+   - *Unique limit: 2 in total, counting core ones.*
+
+   Core uniques are always kept.
 3. **Bar strictness (§8.1).** *Default: p25.* A higher bar gives fewer
    suggestions that pass, but more confidence in each.
 4. **Personal or commercial?** The wiki license is non-commercial. *Default:
