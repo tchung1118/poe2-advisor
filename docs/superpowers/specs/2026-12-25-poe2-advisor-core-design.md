@@ -79,10 +79,10 @@ what gets built) or **[Skim]** (reference, low risk).
 3. **"Not too expensive" (§8.2) [Decide].** Unchanged from rev 3: mid-tier
    rare mods and at most 2 uniques, none boss-only. poe.ninja has no unique
    prices that I could find.
-4. **MVP cut (§11) [Check].** It is now M0–M9, because DoT and triggers add
-   two engine milestones (hits → DoT → triggers, each a small PR). The MVP
-   ends with `suggest` passing the bar for at least 4 of 5 held-out test
-   pairs.
+4. **MVP cut (§11) [Check].** It is now M0–M10. DoT and triggers add two
+   engine milestones (hits → DoT → triggers, each a small PR), and M10 adds
+   the agent interface. The MVP ends with `suggest` passing the bar for at
+   least 4 of 5 held-out test pairs, usable from both the CLI and MCP.
 5. **Curated builds (§9) [Check].** At least 15 known-good endgame builds,
    which I draft and you review. With our own engine they have to be
    imported from PoB codes, and that importer is part of the MVP.
