@@ -78,7 +78,11 @@ pub struct Suggestion {
 #[serde(deny_unknown_fields)]
 pub struct CompareRequest {
     pub a: Build,
-    pub b: Build,
+    /// With `b = None`, compares build `a` on `snapshot_a` against `a` on
+    /// `snapshot_b` (game versions; `None` means current).
+    pub b: Option<Build>,
+    pub snapshot_a: Option<String>,
+    pub snapshot_b: Option<String>,
     pub config: ConfigRef,
 }
 

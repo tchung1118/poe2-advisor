@@ -74,6 +74,22 @@ mod tests {
     }
 
     #[test]
+    fn compare_request_one_build_two_snapshots() {
+        let json = r#"{
+            "a": {"schema_version": 1, "id": "a", "name": "A", "game_version": "1.0.0",
+              "class": "Witch", "ascendancy": "Infernalist", "level_target": 90,
+              "tree": {"nodes": [], "ascendancy_nodes": [], "weapon_set_nodes": {}, "jewels": []},
+              "skills": [], "gear": {}, "config": "standard:pinnacle",
+              "provenance": [], "estimated_cost": null},
+            "b": null, "snapshot_a": "1.0.0", "snapshot_b": "1.0.1",
+            "config": "standard:pinnacle"}"#;
+        let r: CompareRequest = serde_json::from_str(json).unwrap();
+        assert_eq!(r.b, None);
+        assert_eq!(r.snapshot_a.as_deref(), Some("1.0.0"));
+        assert_eq!(r.snapshot_b.as_deref(), Some("1.0.1"));
+    }
+
+    #[test]
     fn op_error_roundtrip() {
         let errs = [
             OpError::NotFound("gem".into()),
