@@ -48,7 +48,7 @@ stacks and rates to settle. Ramp-up isn't modelled, and the report says so.
     supports, keystones or ascendancy notables, or it changes damage type or
     delivery; or
   - coverage is below 90% (config).
-- Unsupported stats are listed using `stat_text` templates.
+- Unsupported stats are listed using `stat_translations` text.
 - **Order of work:** implement the unsupported stat ids that appear most often
   across reference builds first.
 
@@ -88,7 +88,7 @@ engine/src/
   ```
   Bossing DPS (pinnacle) = 41,230
   ├─ hit DPS   = avg hit × casts/s × (1 − enemy res after pen) = 28,900
-  │  └─ avg hit = base 112–168 [repoe:skills.json#Fireball L20] × (1+2.41) × 1.69 …
+  │  └─ avg hit = base 112–168 [repoe@abc123:skills.json#Fireball L20] × (1+2.41) × 1.69 …
   ├─ ignite    = …
   └─ triggered = …
   ```

@@ -29,8 +29,9 @@ For W0, read [docs/contracts.md](../../contracts.md),
 - `mise.toml`: `rust = "1.100"`. Workspace `edition = "2024"`,
   `rust-version = "1.100"`, `resolver = "3"`.
 - **Allowed dependencies in W0:** `serde` (derive), `serde_json`, `toml`,
-  `schemars`, `thiserror`. No tokio, no network crates, no LLM or API
-  clients.
+  `schemars`, `thiserror`. `serde_json` is pinned with the `float_roundtrip`
+  feature. No tokio in W0 (it arrives with `rmcp` in stream B; decisions D18),
+  no network crates, no LLM or API clients.
 - **Every contract type** derives
   `Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq` and uses
   `#[serde(deny_unknown_fields)]`.
@@ -93,7 +94,7 @@ For W0, read [docs/contracts.md](../../contracts.md),
 - Produces: binary `poe2a`. In W0 it only does `poe2a --version` → stdout
   `poe2a 0.1.0\n`, exit 0. Anything else → usage on stderr, exit 2. Stream
   B replaces `main.rs` later.
-- Produces: `[workspace.dependencies]` with the W0 crates pinned: `serde = { version = "1", features = ["derive"] }`, `serde_json = "1"`, `toml = "1"`, `schemars = "1.2"`, `thiserror = "2"`.
+- Produces: `[workspace.dependencies]` with the W0 crates pinned: `serde = { version = "1", features = ["derive"] }`, `serde_json = { version = "1", features = ["float_roundtrip"] }`, `toml = "1"`, `schemars = "1.2"`, `thiserror = "2"`.
 
 - [ ] **Step 1: Write the failing test** `crates/cli/tests/version.rs`:
   - `version_flag_prints_version`: running `env!("CARGO_BIN_EXE_poe2a")`
@@ -111,7 +112,8 @@ For W0, read [docs/contracts.md](../../contracts.md),
   2. `cargo build --release`
   3. Data dir `"${POE2A_DATA:-$HOME/.local/share/poe2a}"`, created with
      `mkdir -p`.
-  4. If `snapshots/*.json.zst` exists, print
+  4. If `"$DATA/snapshots/"*.json.zst` exists (where `$DATA` is the data dir
+     from step 3, never the repo root), print
      `bootstrap: snapshot present, skipping fetch`.
   5. Otherwise, if `target/release/poe2a snapshot --help` exits 0, run
      `target/release/poe2a snapshot fetch`.
@@ -207,7 +209,7 @@ For W0, read [docs/contracts.md](../../contracts.md),
 **Files:** Create `crates/types/src/snapshot.rs`; test in the same file.
 
 **Interfaces** (all fields `pub`; `Stats = BTreeMap<String, f64>`):
-- `Snapshot { schema_version, game_version: String, built_from: Vec<Source>, gems: BTreeMap<String,Gem>, skills: BTreeMap<String,SkillData>, mods: BTreeMap<String,Mod>, passives: BTreeMap<u32,Passive>, uniques: BTreeMap<String,Unique>, bases: BTreeMap<String,Base>, stat_text: BTreeMap<String,Vec<StatTemplate>>, monsters: BTreeMap<u32,MonsterStats> }` + `impl Versioned`.
+- `Snapshot { schema_version, game_version: String, built_from: Vec<Source>, gems: BTreeMap<String,Gem>, skills: BTreeMap<String,SkillData>, mods: BTreeMap<String,Mod>, passives: BTreeMap<u32,Passive>, uniques: BTreeMap<String,Unique>, bases: BTreeMap<String,Base>, classes: BTreeMap<String,Class>, point_budget: PointBudget, stat_translations: Vec<StatTranslation>, monsters: BTreeMap<u32,MonsterStats> }` + `impl Versioned`.
 - `Gem { id, name, tags: Vec<String>, kind: GemKind /* active|support|meta */, levels: Vec<GemLevel>, cite: CiteId }`
 - `GemLevel { level: u32, stats: Stats, cost: Stats }`
 - `SkillData { id, types: Vec<String>, cast_time_ms: Option<u32>, levels: Vec<SkillLevel>, cite }`
@@ -219,7 +221,15 @@ For W0, read [docs/contracts.md](../../contracts.md),
 - `DropInfo { monsters: Vec<String>, areas: Vec<String>, restricted: bool }`
 - `Base { id, class, implicit_stats: Stats, requirements: Requirements, cite }`
 - `Requirements { level: u32, str: u32, dex: u32, int: u32 }`
-- `StatTemplate { text: String, condition: Option<String> }`
+- `Class { id, name, start_node: u32, ascendancies: Vec<String>, cite }`
+- `PointBudget { level: u32, passive_points: u32, ascendancy_points: u32, weapon_set_points: u32, cite }`
+- `StatTranslation { ids: Vec<String>, hidden: bool, source_file: String, lines: Vec<TranslationLine> }`:
+  RePoE's entry shape, English only (decisions D20).
+- `TranslationLine { conditions: Vec<StatCondition>, formats: Vec<StatFormat>, index_handlers: Vec<Vec<String>>, text: String, reminder_text: Option<String>, is_markup: bool }`.
+  `conditions`, `formats` and `index_handlers` each have one element per id,
+  in `ids` order.
+- `StatCondition { min: Option<f64>, max: Option<f64>, negated: bool }`
+- `StatFormat`: serialized exactly as `"#"`, `"+#"`, `"ignore"`.
 - `MonsterStats { life: f64, armour: f64, evasion: f64, accuracy: f64, physical_damage: f64 }`
   (these are the field names in RePoE `default_monster_stats.json`).
 
@@ -230,6 +240,10 @@ For W0, read [docs/contracts.md](../../contracts.md),
   - `float_exact`: monster `physical_damage: 9.15999984741211` survives the
     round trip exactly (`==`).
   - `passive_hash_keys`: the key `"4294967295"` (u32::MAX) loads.
+  - `multi_stat_translation`: an entry with `ids` of length 2, one line with
+    2 conditions, formats `["#","ignore"]` and `index_handlers`
+    `[["divide_by_one_hundred"],[]]` round-trips equal. `"+#"` deserializes
+    to `StatFormat::PlusHash`.
   - `deterministic_bytes`: serializing twice gives identical bytes, and map
     keys come out in sorted order.
 - [ ] **Step 2:** `cargo test -p types snapshot`. Expected: FAIL.
@@ -338,7 +352,9 @@ For W0, read [docs/contracts.md](../../contracts.md),
   - `Imported { build: Build, coverage: Coverage, unmatched: Vec<String> }`
   - `SuggestRequest { ascendancy: Option<String>, skill: Option<String>, time_budget_s: u32 /*default 60*/ }`
   - `Suggestion { build: Build, evaluation: Evaluation, pob_code: String, report_md: String }`
-  - `CompareRequest { a: Build, b: Build, config: ConfigRef }`
+  - `CompareRequest { a: Build, b: Option<Build>, snapshot_a: Option<String>, snapshot_b: Option<String>, config: ConfigRef }`:
+    with `b = None`, it compares build `a` on `snapshot_a` against `a` on
+    `snapshot_b` (game versions; `None` means current).
   - `Comparison { deltas: BTreeMap<ProblemId, f64> }`
   - `CheckResult { pass: bool, uncited: Vec<String> }`
 
@@ -397,8 +413,12 @@ For W0, read [docs/contracts.md](../../contracts.md),
     (one per `ModGen` prefix/suffix/implicit/unique), 6 passives (one
     keystone, one notable, edges forming a connected path from
     `ascendancy_start`), 1 unique (`fx_unique`, `drop.restricted = true`),
-    1 base, 2 `stat_text` entries, and monster levels 82 and 83;
-  - **`1.0.1` differs from `1.0.0` in exactly one value:**
+    1 base, 1 class (`fx_class`, whose `start_node` is the
+    `ascendancy_start` passive), a `point_budget` at level 90,
+    2 `stat_translations` entries (one covering 2 ids), and monster levels
+    82 and 83;
+  - **`1.0.1` differs from `1.0.0` in exactly one data value** (apart from
+    `game_version` and `built_from`, which name the version):
     `gems.fx_spell.levels[0].stats["fx_base_damage"]` goes 100 → 125.
 
 - [ ] **Step 1: Write failing tests:**
@@ -408,9 +428,11 @@ For W0, read [docs/contracts.md](../../contracts.md),
     `kind == Fixture`, and every `cite` starts with `"fixture@"`.
   - `builds_resolve`: every gem, support, passive, unique and base id in
     each build exists in snapshot `1.0.1`.
-  - `versions_differ_by_one_value`: comparing the two snapshots'
-    canonical-JSON leaf values finds exactly one difference, at the path
-    above.
+  - `versions_differ_by_one_value`: compare canonical-JSON leaf values of
+    the data maps only (`gems`, `skills`, `mods`, `passives`, `uniques`,
+    `bases`, `classes`, `point_budget`, `stat_translations`, `monsters`).
+    There is exactly one difference, at the path above. `game_version`
+    differs as expected, and `built_from` may differ.
 - [ ] **Step 2:** `cargo test -p types --test fixtures`. Expected: FAIL (no
   files).
 - [ ] **Step 3: Write** the fixture files.
@@ -491,8 +513,9 @@ For W0, read [docs/contracts.md](../../contracts.md),
   - F2, F3: `[W0, F1]` (2% checks also need `C, D, E`; note that in the
     brief)
   - F4, F5: `[F3]`
-  - G: `[F2, F3, E]`
-  - H: `[G, F4, F5, H0]`
+  - G: `[F2, F3, F4, F5, C, D, E]` (the brief notes G can start developing
+    once F2, F3 and E merge)
+  - H: `[G, F4, F5, H0, C]`
 
 - [ ] **Step 1: Write the failing check.** Add to
   `scripts/tests/check-docs.test.sh` a `briefs_complete` assertion: for each

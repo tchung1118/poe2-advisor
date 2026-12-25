@@ -20,7 +20,7 @@
 ```text
 Source   { kind: repoe|ggg_tree|wiki|notes|economy|ladder|ingame|answer_key|fixture,
            repo_or_url, ref /* commit, tag, revid, date */, path, key, fetched_at }
-CiteId   = "{kind}:{path}#{key}" (deterministic; separators escaped), e.g. "repoe@<commit>:mods.json#<mod_id>"
+CiteId   = "{kind}@{ref}:{path}#{key}" (deterministic; `%`, `@`, `:`, `#` escaped in ref/path/key), e.g. "repoe@<commit>:mods.json#<mod_id>"
 
 `fixture` sources are synthetic test data. They must never be shown to users
 as game numbers (`Status.synthetic` flags a fixture snapshot).
@@ -36,9 +36,19 @@ Snapshot { game_version, built_from: [Source],
   passives:    {hash → Passive{ name, kind, stats:{stat_id→num}, edges, ascendancy?, cite }},
   uniques:     {id → Unique{ base, stats, drop: {monsters, areas, restricted}, cite }},
   bases:       {id → Base{ class, implicit stats, requirements, cite }},
-  stat_text:   {stat_id → [Template]},   // RePoE stat_translations, used for reverse matching and display
+  classes:     {id → Class{ name, start_node: hash, ascendancies:[id], cite }},   // GGG tree export `classes`
+  point_budget: PointBudget{ level, passive_points, ascendancy_points, weapon_set_points, cite },  // at level_target (90)
+  stat_translations: [StatTranslation],  // RePoE stat_translations/*.json, English only, kept in RePoE's shape:
   monsters:    {level → MonsterStats},   // default_monster_stats.json
 }
+
+StatTranslation { ids:[stat_id],            // one entry can cover several stats (multi-stat lines)
+  hidden: bool, source_file,
+  lines:[ TranslationLine{ conditions:[{min?, max?, negated}],   // one per id, in `ids` order
+                           formats:["#"|"+#"|"ignore"],          // one per id
+                           index_handlers:[[handler]],          // one list per id, e.g. "divide_by_one_hundred"
+                           text, reminder_text?, is_markup } ] }
+// used for reverse matching (C) and display; a lookup index by stat id is built at load time, not stored
 ```
 
 ## Build (produced by C/H, consumed by the engine, advise and ops)

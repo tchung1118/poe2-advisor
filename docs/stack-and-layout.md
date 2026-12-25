@@ -8,14 +8,20 @@
 
 - **Rust stable via mise**; a Cargo workspace producing one `poe2a` binary.
 - **Libraries:**
-  - `serde`/`serde_json`, `toml`, `zstd`, `schemars` (JSON schemas);
+  - `serde`/`serde_json` (with the `float_roundtrip` feature, so RePoE floats
+    round-trip exactly), `toml`, `zstd`, `schemars` (JSON schemas);
   - `reqwest` (blocking, for data fetching only);
   - `clap`, `rayon`, `thiserror`/`anyhow`;
   - `rmcp` (MCP over stdio);
   - `quick-xml` + `flate2` + `base64` (PoB codes);
   - `insta` (snapshot tests).
-- **No LLM and no API keys.** No tokio: fewer dependencies means a faster
-  first build in a fresh workspace.
+- **No LLM and no API keys.**
+- **tokio only where it's required:**
+  - `rmcp` is built on tokio, so the `mcp` crate runs a tokio runtime for the
+    stdio server.
+  - `reqwest::blocking` starts one internally (in `sources`).
+  - All other crates are synchronous; no other crate writes async code.
+  - Keep dependency features minimal for fast first builds ([decisions.md](decisions.md) D18).
 - **Manual only:** LuaJIT (via mise) + a pinned PoB2 checkout, for the answer
   key.
 

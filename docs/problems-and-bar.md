@@ -15,7 +15,7 @@ not one after another.
 | P2 | Resistances | Fire/cold/lightning at the cap (75%, from data) after the endgame penalty; chaos ≥ floor | Gate | Cap from data; chaos floor p25 | Yes |
 | P3 | Max hit | Max hit taken per type (phys, fire, cold, lightning, chaos) vs the pinnacle model; the worst type counts | Gate | ≥ p25 | Yes |
 | P4 | Pool | Life + ES | Gate | ≥ p25 | Yes |
-| P5 | **Kill pinnacle bosses** | Combined DPS (hit + DoT + triggered) vs `pinnacle` | **Objective** | Gate at ≥ p25; maximized above it | Yes |
+| P5 | **Kill pinnacle bosses** | Combined DPS (hit + DoT + triggered) vs `pinnacle` | **Gate + objective** | Gate at ≥ p25 (below it the build **fails** the bar); maximized above it | Yes |
 | P6 | Clear T15 maps | Combined DPS vs `map_t15` + AoE radius from skill stats | Gate | ≥ p25, for both | Yes |
 | P7 | Recovery | Regen, leech and recharge per second vs the pool | Gate | ≥ p25 | Later |
 | P8 | Ailments and stun | Freeze, stun and heavy-stun avoidance; ailment threshold | Gate | ≥ p25 | Later |
@@ -60,8 +60,9 @@ not one after another.
 
 1. **Chassis:** the defence style and damage scaling come from the closest
    reference build.
-2. **Gates:** P1 → P2 → P3/P4 → P6.
-3. **Maximize P5.** A change that breaks a gate is rejected.
+2. **Gates:** P1 → P2 → P3/P4 → P6 → P5 (reach p25).
+3. **Maximize P5** above p25. A change that breaks any gate, P5's own included,
+   is rejected ([decisions.md](decisions.md) D19).
 
 ## Calibration test
 

@@ -31,7 +31,16 @@ Crates: `base64`, `flate2`, `quick-xml`.
 
 - Write XML that PoB reads back with the same stats, using
   `stat_translations` forward.
-- **Round-trip test:** `import(export(b)) == b` on fixtures. A PoB re-read
+- **Round-trip test:** `import(export(b))` must equal `b` **on the fields PoB
+  XML carries**:
+  - class and ascendancy, tree nodes, ascendancy and weapon-set nodes, jewel
+    sockets;
+  - gems and supports with level and quality, and the weapon set;
+  - per slot: `unique_id`, or `base_id` + the set of `{stat_id, value}`.
+
+  Not preserved, and compared separately: `role`, `core_mod`, `CoreReason`,
+  `mod_id`/`tier` (re-derived, [decisions.md](decisions.md) D15),
+  `provenance`, `config`. A PoB re-read
   check of re-geared builds is owned by stream G
   ([answer-key.md](answer-key.md#which-builds)).
 

@@ -19,7 +19,8 @@
    yet" with the missing stats, and stop.
 5. **Optimize in rounds** (parallel with `rayon`; our engine makes thousands
    of evaluations cheap):
-   - fix failing gates by swapping gear mods, tree nodes and supports;
+   - fix failing gates (including P5 below p25) by swapping gear mods, tree
+     nodes and supports;
    - then **maximize P5** with support swaps, tree swaps (drop the
      least-valuable node, add the best reachable one) and mod-group and
      core-mod choices. Keep a change **only if all gates still pass**;

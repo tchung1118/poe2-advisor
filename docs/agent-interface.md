@@ -14,7 +14,7 @@
 | `evaluate` | Build → problem table ([problems-and-bar.md](problems-and-bar.md)) with values, thresholds, pass/fail |
 | `explain` | Build + number name → Breakdown tree |
 | `suggest` | asc/skill → Build + evaluation + PoB code + report (`--time-budget`) |
-| `compare` | Two builds, or one build on two snapshots → Δ per problem |
+| `compare` | Two builds, or one build on two snapshots (`snapshot_a`/`snapshot_b`) → Δ per problem |
 | `check` | Markdown answer + evidence → pass, or the list of uncited numbers |
 | `notes_parse` / `notes_validate` | Goal 1, later ([later/goal1-starters.md](later/goal1-starters.md)) |
 
@@ -54,7 +54,8 @@ Tells agents to:
   → `poe2a snapshot fetch` if no snapshot exists.
   - The Rust toolchain is shared through `/cache/mise`.
   - **The first cargo build per workspace takes a few minutes.** Keep
-    dependencies lean: no tokio; blocking `reqwest`.
+    dependencies lean: tokio appears only through `rmcp` and `reqwest::blocking`
+    ([stack-and-layout.md](stack-and-layout.md)).
 - Data goes in `$POE2A_DATA` (default `~/.local/share/poe2a`), **not
   `/cache`**. Fetching takes about a minute per new workspace
   ([open-questions.md](open-questions.md) Q7).

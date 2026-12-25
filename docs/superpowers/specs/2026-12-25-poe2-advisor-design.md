@@ -13,6 +13,8 @@ they need. The earlier one-file spec (rev 9) is in git history.
 
 **The design is the same as rev 9, reorganized**, with one tidy-up:
 `Build.config` now refers to a standard config, and evaluation results live
-outside `Build` (D16). A completeness check against rev 9 was done and its
+outside `Build` (D16). Since then: TOML instead of YAML (D17); and from the
+PR #1 review: tokio where required (D18), P5 is a gate (D19), RePoE-shaped
+stat translations plus class and point-budget data (D20). A completeness check against rev 9 was done and its
 gaps fixed. Decisions so far are in
-[docs/decisions.md](../../decisions.md) (D1–D15).
+[docs/decisions.md](../../decisions.md) (D1–D20).

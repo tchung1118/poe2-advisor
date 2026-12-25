@@ -21,8 +21,21 @@ W0 Foundation + contracts (serial, 1 agent, first)
  └─ J1 Notes parser (goal 1, optional, off the critical path)
 ```
 
+Also feeding G and H (not drawn): C, D and E feed **G** (PoB round trip and
+calibration across all archetypes), and C feeds **H** (PoB export).
+
 **Critical path:** W0 → F1 → F3 → F4/F5 → G → H. Give the engine the
 earliest start and the strongest agents.
+
+**`depends_on` (what must merge before an item is done; matches the briefs):**
+
+| Item | depends_on |
+|---|---|
+| A, B, C, D, E, F1, H0, J1 | W0 |
+| F2, F3 | W0, F1 (their 2% checks also need C, D, E) |
+| F4, F5 | F3 |
+| G | F2, F3, F4, F5, C, D, E |
+| H | G, F4, F5, H0, C |
 
 ## Waves
 
@@ -31,7 +44,7 @@ earliest start and the strongest agents.
 | 0 | W0 | Plan approved | 1 |
 | 1 | A, B, C, D, E, F1, H0, (J1) | W0 merged | 7–8 |
 | 2 | F2, F3 | F1 merged (develop on fixtures; the 2% checks switch on once C+D+E merge) | 2 |
-| 3 | F4, F5, G | F4/F5: F3 merged; G: F2+F3+E merged | 3 |
+| 3 | F4, F5, G | F4/F5: F3 merged. G: **develops** once F2+F3+E merge; it is **done** only after F4, F5, C and D merge too | 3 |
 | 4 | H → MVP check | G+F4+F5 merged (hit-only pairs can be checked as soon as G+F3 merge) | 1–2 |
 | Later | P7, P8, minions, totems; goal 1 (J2 differ, starters, backtest) | MVP | many |
 

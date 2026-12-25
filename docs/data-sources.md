@@ -6,9 +6,14 @@
 
 ## Precedence
 
-RePoE (game files) → GGG tree export → wiki (text, drop sources, notes). If
-RePoE and the wiki disagree, keep both and flag the difference. Nothing else
-is ingested.
+**For game data:** RePoE (game files) → GGG tree export → wiki (text, drop
+sources, notes). If RePoE and the wiki disagree, keep both and flag the
+difference.
+
+**Other sources:** poe.ninja (currency prices; unique prices if found) and the
+GGG ladder (goal 1, optional) are listed in the table below.
+
+**Nothing beyond the table is ingested.** poe2db.tw and the trade site never are.
 
 ## Sources
 
