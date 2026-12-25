@@ -4,8 +4,10 @@ pub mod build;
 pub mod config;
 pub mod eval;
 pub mod formats;
+pub mod ops_types;
 pub mod provenance;
 pub mod snapshot;
+pub mod traits;
 pub mod version;
 
 pub use build::{
@@ -18,9 +20,14 @@ pub use eval::{
     ProblemKind, ProblemResult, Unsupported, Verdict,
 };
 pub use formats::{Archetype, CoreUniqueMark, DefenceStyle, ExpectedValues, Override, RefBuild};
+pub use ops_types::{
+    CheckResult, CompareRequest, Comparison, Imported, Query, QueryKind, QueryResult, Status,
+    SuggestRequest, Suggestion,
+};
 pub use provenance::{CiteId, Source, SourceKind};
 pub use snapshot::{
     Base, DropInfo, Gem, GemKind, GemLevel, Mod, ModGen, ModStat, MonsterStats, Passive,
     PassiveKind, Requirements, SkillData, SkillLevel, Snapshot, StatTemplate, Stats, Unique,
 };
+pub use traits::{Engine, OpError, OpResult, Ops, WithEvidence};
 pub use version::{LoadError, SCHEMA_VERSION, Versioned, load_json, load_toml, to_canonical_json};

@@ -1,0 +1,96 @@
+//! Request and result types for the `Ops` trait. Minimal; extended additively.
+
+use std::collections::BTreeMap;
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+use crate::build::{Build, ConfigRef};
+use crate::eval::{Coverage, Evaluation, ProblemId};
+
+#[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Status {
+    pub snapshots: Vec<String>,
+    pub current: Option<String>,
+    pub synthetic: bool,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum QueryKind {
+    Gem,
+    Mod,
+    Passive,
+    Unique,
+    Base,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Query {
+    pub kind: QueryKind,
+    pub text: String,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct QueryResult {
+    pub items: Vec<serde_json::Value>,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Imported {
+    pub build: Build,
+    pub coverage: Coverage,
+    pub unmatched: Vec<String>,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields, default)]
+pub struct SuggestRequest {
+    pub ascendancy: Option<String>,
+    pub skill: Option<String>,
+    pub time_budget_s: u32,
+}
+
+impl Default for SuggestRequest {
+    fn default() -> Self {
+        Self {
+            ascendancy: None,
+            skill: None,
+            time_budget_s: 60,
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Suggestion {
+    pub build: Build,
+    pub evaluation: Evaluation,
+    pub pob_code: String,
+    pub report_md: String,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CompareRequest {
+    pub a: Build,
+    pub b: Build,
+    pub config: ConfigRef,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Comparison {
+    pub deltas: BTreeMap<ProblemId, f64>,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CheckResult {
+    pub pass: bool,
+    pub uncited: Vec<String>,
+}
