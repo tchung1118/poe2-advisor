@@ -13,7 +13,7 @@ Everything else is an empty stub crate owned by a later stream. Fixtures are
 synthetic and labeled as such, so no stream ever mistakes them for game data.
 
 **Tech Stack:**
-- Rust 1.100 (edition 2024) via mise;
+- Rust 1.101 (edition 2024) via mise; 1.101.0 is the latest stable, released 2026-12-24;
 - `serde`, `serde_json`, `toml`, `schemars` 1.x, `thiserror` 2;
 - POSIX `sh` scripts (there's no Python in workspaces);
 - GitHub Actions with `jdx/mise-action@v5` and `actions/checkout@v7`.
@@ -26,8 +26,8 @@ For W0, read [docs/contracts.md](../../contracts.md),
 
 ## Global Constraints
 
-- `mise.toml`: `rust = "1.100"`. Workspace `edition = "2024"`,
-  `rust-version = "1.100"`, `resolver = "3"`.
+- `mise.toml`: `rust = "1.101"`. Workspace `edition = "2024"`,
+  `rust-version = "1.101"`, `resolver = "3"`.
 - **Allowed dependencies in W0:** `serde` (derive), `serde_json`, `toml`,
   `schemars`, `thiserror`. `serde_json` is pinned with the `float_roundtrip`
   feature. No tokio in W0 (it arrives with `rmcp` in stream B; decisions D18),
