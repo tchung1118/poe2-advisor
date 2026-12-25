@@ -54,7 +54,7 @@ and so RePoE, update **at** launch.
 
 Predict N-1 → N for 0.3, 0.4, 0.5 and 1.0, against each league's consensus
 strong starters with a source cited for each. The metric is precision@10:
-a sanity check, not proof. Ground truth goes in `eval/backtest/<league>.yaml`.
+a sanity check, not proof. Ground truth goes in `eval/backtest/<league>.toml`.
 
 ## Done when (J1)
 

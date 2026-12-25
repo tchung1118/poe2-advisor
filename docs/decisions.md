@@ -21,3 +21,4 @@
 | D14 | 2026-12-25 | Standard configs replace guides' own settings; reference gear trimmed in place | A conservative, comparable bar |
 | D15 | 2026-12-25 | Item stats (`stat_id` + value) are the truth; mod tier only when unambiguous, else counted as top tier | Robust import; a conservative tier cap |
 | D16 | 2026-12-25 | `Build.config` is a reference to a standard config (`standard:pinnacle` / `standard:map_t15`); evaluation results live in a separate `Evaluation`, not inside `Build` | It follows from D14 (one comparable set of conditions), and it keeps builds as pure inputs |
+| D17 | 2026-12-25 | Build sets and backtest files are TOML, not YAML | Every Rust YAML crate is deprecated or stale; `toml` is maintained and already used for `config/standard.toml` |

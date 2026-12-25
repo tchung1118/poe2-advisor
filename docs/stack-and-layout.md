@@ -8,7 +8,7 @@
 
 - **Rust stable via mise**; a Cargo workspace producing one `poe2a` binary.
 - **Libraries:**
-  - `serde`/`serde_json`, `zstd`;
+  - `serde`/`serde_json`, `toml`, `zstd`, `schemars` (JSON schemas);
   - `reqwest` (blocking, for data fetching only);
   - `clap`, `rayon`, `thiserror`/`anyhow`;
   - `rmcp` (MCP over stdio);

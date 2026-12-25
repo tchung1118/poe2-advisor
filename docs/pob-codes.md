@@ -22,7 +22,7 @@ Crates: `base64`, `flate2`, `quick-xml`.
     matches ([decisions.md](decisions.md) D15).
   - Unmatched lines are listed and lower coverage.
 - **Gems:** map names or ids to snapshot gem ids.
-- **Skill roles:** the main socket group becomes `boss` unless the YAML says
+- **Skill roles:** the main socket group becomes `boss` unless the build TOML says
   otherwise. Curation can set `role` per group.
 - **Config:** the guide's config is **dropped**. Builds always use the
   standard configs ([problems-and-bar.md](problems-and-bar.md)).

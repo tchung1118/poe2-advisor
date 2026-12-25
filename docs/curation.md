@@ -8,8 +8,8 @@
 
 ## Sets
 
-- **Reference** `ref/builds/*.yaml`: chassis + thresholds + answer key.
-- **Eval** `eval/builds/*.yaml`: **held out**. `suggest` is tested on pairs
+- **Reference** `ref/builds/*.toml`: chassis + thresholds + answer key.
+- **Eval** `eval/builds/*.toml`: **held out**. `suggest` is tested on pairs
   that aren't in the reference set, or by leave-one-out.
 
 ## MVP targets

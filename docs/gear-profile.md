@@ -35,7 +35,7 @@ allowed**. These are the user's rules. My readings are in *italics*, pending
   2. **Removing it breaks the build.** Replace it with the best allowed rare
      and re-optimize briefly. If a gate fails, or P5 drops more than 40%
      (config), it's core.
-  3. It's marked core in the chassis' reference YAML (`core_uniques`, with a
+  3. It's marked core in the chassis' reference TOML (`core_uniques`, with a
      reason, reviewed by the user).
 - Core uniques are **exempt from the chase filter**. The report flags them,
   for example "core, boss drop, likely expensive".

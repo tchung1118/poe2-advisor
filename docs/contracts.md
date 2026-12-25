@@ -76,7 +76,7 @@ trait Ops    { status, query, import, evaluate, explain, suggest, compare, check
 - **Expected values** (D → engine tests):
   `fixtures/answer-key/<pob-tag>/<build-id>.json`
   `{ build_id, pob_tag, config, numbers:{name→value}, overrides:[{name, value, reason, cite}] }`
-- **Reference/eval build** (E): `ref/builds/<id>.yaml`, `eval/builds/<id>.yaml`
+- **Reference/eval build** (E): `ref/builds/<id>.toml`, `eval/builds/<id>.toml`
   `{ id, pob_code, game_version, source_url, collected, archetype, defence_style, core_uniques:[{id, reason}], roles?: {group → role} }`
 - **Standard configs** (problems-and-bar): `config/standard.toml`, with
   `pinnacle` and `map_t15` enemy models and the allowed self-provided
