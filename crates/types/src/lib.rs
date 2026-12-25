@@ -27,8 +27,9 @@ pub use ops_types::{
 };
 pub use provenance::{CiteId, Source, SourceKind};
 pub use snapshot::{
-    Base, DropInfo, Gem, GemKind, GemLevel, Mod, ModGen, ModStat, MonsterStats, Passive,
-    PassiveKind, Requirements, SkillData, SkillLevel, Snapshot, StatTemplate, Stats, Unique,
+    Base, Class, DropInfo, Gem, GemKind, GemLevel, Mod, ModGen, ModStat, MonsterStats, Passive,
+    PassiveKind, PointBudget, Requirements, SkillData, SkillLevel, Snapshot, StatCondition,
+    StatFormat, StatTranslation, Stats, TranslationLine, Unique,
 };
 pub use traits::{Engine, OpError, OpResult, Ops, WithEvidence};
 pub use version::{LoadError, SCHEMA_VERSION, Versioned, load_json, load_toml, to_canonical_json};

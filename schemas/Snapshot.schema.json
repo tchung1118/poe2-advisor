@@ -15,6 +15,12 @@
         "$ref": "#/$defs/Source"
       }
     },
+    "classes": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Class"
+      }
+    },
     "game_version": {
       "type": "string"
     },
@@ -48,6 +54,9 @@
         }
       }
     },
+    "point_budget": {
+      "$ref": "#/$defs/PointBudget"
+    },
     "schema_version": {
       "type": "integer",
       "format": "uint32",
@@ -59,13 +68,10 @@
         "$ref": "#/$defs/SkillData"
       }
     },
-    "stat_text": {
-      "type": "object",
-      "additionalProperties": {
-        "type": "array",
-        "items": {
-          "$ref": "#/$defs/StatTemplate"
-        }
+    "stat_translations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/StatTranslation"
       }
     },
     "uniques": {
@@ -86,7 +92,9 @@
     "passives",
     "uniques",
     "bases",
-    "stat_text",
+    "classes",
+    "point_budget",
+    "stat_translations",
     "monsters"
   ],
   "$defs": {
@@ -125,6 +133,39 @@
     "CiteId": {
       "description": "Citation id, formatted `{kind}@{ref}:{path}#{key}` with separators escaped.",
       "type": "string"
+    },
+    "Class": {
+      "type": "object",
+      "properties": {
+        "ascendancies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cite": {
+          "$ref": "#/$defs/CiteId"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "start_node": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "start_node",
+        "ascendancies",
+        "cite"
+      ]
     },
     "DropInfo": {
       "type": "object",
@@ -402,6 +443,42 @@
         "attribute"
       ]
     },
+    "PointBudget": {
+      "type": "object",
+      "properties": {
+        "ascendancy_points": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "cite": {
+          "$ref": "#/$defs/CiteId"
+        },
+        "level": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "passive_points": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "weapon_set_points": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "passive_points",
+        "ascendancy_points",
+        "weapon_set_points",
+        "cite"
+      ]
+    },
     "Requirements": {
       "type": "object",
       "properties": {
@@ -544,10 +621,99 @@
         "fixture"
       ]
     },
-    "StatTemplate": {
+    "StatCondition": {
       "type": "object",
       "properties": {
-        "condition": {
+        "max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "min": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "negated": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "negated"
+      ]
+    },
+    "StatFormat": {
+      "type": "string",
+      "enum": [
+        "#",
+        "+#",
+        "ignore"
+      ]
+    },
+    "StatTranslation": {
+      "description": "RePoE stat-description entry, English only. `conditions`, `formats` and\n`index_handlers` in each line have one element per id, in `ids` order.",
+      "type": "object",
+      "properties": {
+        "hidden": {
+          "type": "boolean"
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TranslationLine"
+          }
+        },
+        "source_file": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "ids",
+        "hidden",
+        "source_file",
+        "lines"
+      ]
+    },
+    "TranslationLine": {
+      "type": "object",
+      "properties": {
+        "conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StatCondition"
+          }
+        },
+        "formats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StatFormat"
+          }
+        },
+        "index_handlers": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "is_markup": {
+          "type": "boolean"
+        },
+        "reminder_text": {
           "type": [
             "string",
             "null"
@@ -559,7 +725,11 @@
       },
       "additionalProperties": false,
       "required": [
-        "text"
+        "conditions",
+        "formats",
+        "index_handlers",
+        "text",
+        "is_markup"
       ]
     },
     "Unique": {
