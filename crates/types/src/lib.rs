@@ -6,6 +6,7 @@ pub mod eval;
 pub mod formats;
 pub mod ops_types;
 pub mod provenance;
+pub mod schemas;
 pub mod snapshot;
 pub mod traits;
 pub mod version;

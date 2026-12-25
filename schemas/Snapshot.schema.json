@@ -1,0 +1,602 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Snapshot",
+  "type": "object",
+  "properties": {
+    "bases": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Base"
+      }
+    },
+    "built_from": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Source"
+      }
+    },
+    "game_version": {
+      "type": "string"
+    },
+    "gems": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Gem"
+      }
+    },
+    "mods": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Mod"
+      }
+    },
+    "monsters": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^\\d+$": {
+          "$ref": "#/$defs/MonsterStats"
+        }
+      }
+    },
+    "passives": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^\\d+$": {
+          "$ref": "#/$defs/Passive"
+        }
+      }
+    },
+    "schema_version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "skills": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/SkillData"
+      }
+    },
+    "stat_text": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/StatTemplate"
+        }
+      }
+    },
+    "uniques": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Unique"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "game_version",
+    "built_from",
+    "gems",
+    "skills",
+    "mods",
+    "passives",
+    "uniques",
+    "bases",
+    "stat_text",
+    "monsters"
+  ],
+  "$defs": {
+    "Base": {
+      "type": "object",
+      "properties": {
+        "cite": {
+          "$ref": "#/$defs/CiteId"
+        },
+        "class": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "implicit_stats": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "requirements": {
+          "$ref": "#/$defs/Requirements"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "class",
+        "implicit_stats",
+        "requirements",
+        "cite"
+      ]
+    },
+    "CiteId": {
+      "description": "Citation id, formatted `{kind}@{ref}:{path}#{key}` with separators escaped.",
+      "type": "string"
+    },
+    "DropInfo": {
+      "type": "object",
+      "properties": {
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "monsters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "restricted": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "monsters",
+        "areas",
+        "restricted"
+      ]
+    },
+    "Gem": {
+      "type": "object",
+      "properties": {
+        "cite": {
+          "$ref": "#/$defs/CiteId"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/GemKind"
+        },
+        "levels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GemLevel"
+          }
+        },
+        "name": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "tags",
+        "kind",
+        "levels",
+        "cite"
+      ]
+    },
+    "GemKind": {
+      "type": "string",
+      "enum": [
+        "active",
+        "support",
+        "meta"
+      ]
+    },
+    "GemLevel": {
+      "type": "object",
+      "properties": {
+        "cost": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "level": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "stats": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "stats",
+        "cost"
+      ]
+    },
+    "Mod": {
+      "type": "object",
+      "properties": {
+        "cite": {
+          "$ref": "#/$defs/CiteId"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "gen": {
+          "$ref": "#/$defs/ModGen"
+        },
+        "group": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "ilvl": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "stats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ModStat"
+          }
+        },
+        "tier": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "group",
+        "domain",
+        "gen",
+        "ilvl",
+        "stats",
+        "cite"
+      ]
+    },
+    "ModGen": {
+      "type": "string",
+      "enum": [
+        "prefix",
+        "suffix",
+        "implicit",
+        "unique",
+        "other"
+      ]
+    },
+    "ModStat": {
+      "type": "object",
+      "properties": {
+        "max": {
+          "type": "number",
+          "format": "double"
+        },
+        "min": {
+          "type": "number",
+          "format": "double"
+        },
+        "stat_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "stat_id",
+        "min",
+        "max"
+      ]
+    },
+    "MonsterStats": {
+      "type": "object",
+      "properties": {
+        "accuracy": {
+          "type": "number",
+          "format": "double"
+        },
+        "armour": {
+          "type": "number",
+          "format": "double"
+        },
+        "evasion": {
+          "type": "number",
+          "format": "double"
+        },
+        "life": {
+          "type": "number",
+          "format": "double"
+        },
+        "physical_damage": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "life",
+        "armour",
+        "evasion",
+        "accuracy",
+        "physical_damage"
+      ]
+    },
+    "Passive": {
+      "type": "object",
+      "properties": {
+        "ascendancy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cite": {
+          "$ref": "#/$defs/CiteId"
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "hash": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "kind": {
+          "$ref": "#/$defs/PassiveKind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "stats": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "hash",
+        "name",
+        "kind",
+        "stats",
+        "edges",
+        "cite"
+      ]
+    },
+    "PassiveKind": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "notable",
+        "keystone",
+        "jewel_socket",
+        "ascendancy_start",
+        "attribute"
+      ]
+    },
+    "Requirements": {
+      "type": "object",
+      "properties": {
+        "dex": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "int": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "level": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "str": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "str",
+        "dex",
+        "int"
+      ]
+    },
+    "SkillData": {
+      "type": "object",
+      "properties": {
+        "cast_time_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "cite": {
+          "$ref": "#/$defs/CiteId"
+        },
+        "id": {
+          "type": "string"
+        },
+        "levels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SkillLevel"
+          }
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "types",
+        "levels",
+        "cite"
+      ]
+    },
+    "SkillLevel": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "stats": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "stats"
+      ]
+    },
+    "Source": {
+      "description": "A pinned reference to a piece of upstream data.",
+      "type": "object",
+      "properties": {
+        "fetched_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "key": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/SourceKind"
+        },
+        "path": {
+          "type": "string"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "repo_or_url": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "repo_or_url",
+        "ref",
+        "path",
+        "key"
+      ]
+    },
+    "SourceKind": {
+      "description": "Kind of upstream a [`Source`] points at.",
+      "type": "string",
+      "enum": [
+        "repoe",
+        "ggg_tree",
+        "wiki",
+        "notes",
+        "economy",
+        "ladder",
+        "ingame",
+        "answer_key",
+        "fixture"
+      ]
+    },
+    "StatTemplate": {
+      "type": "object",
+      "properties": {
+        "condition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "text"
+      ]
+    },
+    "Unique": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "string"
+        },
+        "cite": {
+          "$ref": "#/$defs/CiteId"
+        },
+        "drop": {
+          "$ref": "#/$defs/DropInfo"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "stats": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "base",
+        "stats",
+        "drop",
+        "cite"
+      ]
+    }
+  }
+}

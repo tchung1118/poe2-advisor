@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Evidence",
+  "description": "The numbers the explainer may cite; anything else it states is rejected.",
+  "type": "object",
+  "properties": {
+    "numbers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/EvidenceNumber"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "numbers"
+  ],
+  "$defs": {
+    "CiteId": {
+      "description": "Citation id, formatted `{kind}@{ref}:{path}#{key}` with separators escaped.",
+      "type": "string"
+    },
+    "EvidenceNumber": {
+      "type": "object",
+      "properties": {
+        "cite_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CiteId"
+          }
+        },
+        "display": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "display",
+        "cite_ids",
+        "path"
+      ]
+    }
+  }
+}
