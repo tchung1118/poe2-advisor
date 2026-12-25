@@ -2,7 +2,62 @@
 
 Date: 2026-12-25 · Status: draft for review · Scope: design only, nothing built yet
 
-## 1. Intent
+## Review guide (start here, about 10 minutes)
+
+**In one paragraph:** code produces every number and the LLM only explains
+it. A checker rejects any number in an answer that isn't in a cited source
+row. The data comes from game-file extracts (RePoE), GGG's official tree
+export and the wiki, with Path of Building run headless as the calculator.
+For goal 1 the honest limit is that **no legitimate source shows what skills
+and gear the meta uses**. The tool can say what changed and how that affects
+known builds, but it can't say what people will play.
+
+**Section tags:** each heading below is marked
+**[Decide]** (needs your answer), **[Check]** (a call I made that changes
+what gets built) or **[Skim]** (reference, low risk).
+
+### Needs your attention most (in order)
+
+1. **Is goal 1 framed right? (§7.0, §7)** Notes come out about a week before
+   launch, but game data only updates *at* launch, so the first starter
+   report has to work **from the notes alone**. It is labeled as an estimate
+   and gets sharper as data (P2) and PoB (P3) arrive. If you expected exact
+   numbers on notes day, that isn't possible, and this is the place to say so.
+2. **The four open questions (§12) [Decide].** The ones that matter most:
+   - *Personal or commercial?* Commercial use removes the wiki data (its
+     license is non-commercial).
+   - *Will you register an app with GGG?* Without it there's no popularity
+     data at all, even ascendancy shares.
+   Each question has a default if you don't answer.
+3. **What "likely strong" is scored on (§7, score inputs a–d) [Check].** It
+   uses PoB before/after numbers for known builds, the size of buffs and
+   nerfs by tag, how much the build depends on specific gear, and optionally
+   last league's ladder shares. Is that the right idea of "strong starter"
+   for you? For example, should league-start cost or how smooth it is to
+   level matter more?
+4. **MVP cut (§11) [Check].** MVP is M0–M6, meaning goal 1 end to end. Goal 3
+   (`suggest`) is M7, right after. If you'd rather see goal 3 sooner, the
+   order can be swapped.
+5. **Curated builds (§9) [Check].** The quality depends on a hand-picked set
+   of known-good builds, which I'd draft from cited guides and you'd review.
+   That review work falls on you.
+
+### Calls I made, worth a quick look
+
+- How a patch maps to a data version (§7.0.1).
+- Computing before/after numbers by running two PoB releases (§7.0.2).
+- `starters` ranks only pairs that have a known build or are touched by a
+  change, not all 1,279 × 23 (§7.0.3).
+- Reference builds and test builds are kept separate (§9).
+- Python + DuckDB + Claude, CLI first (§10).
+- poe2db is never scraped (§5).
+
+### Safe to skim
+
+§2 (research results, already summarized above), §3 (approaches; B is
+chosen), §4–§6 (architecture, sources, schema), §8 (goal 3 mechanics), §13–14.
+
+## 1. Intent [Skim]
 
 A personal tool for Path of Exile 2 players that answers two questions with
 cited, real data, not invented numbers:
@@ -28,7 +83,7 @@ field.
 - Scraping against a site's terms or around bot protection (Cloudflare 403s,
   closed APIs).
 
-## 2. Verified research (2026-12-25)
+## 2. Verified research (2026-12-25) [Skim]
 
 | Claim in the brief | Verified result |
 |---|---|
@@ -47,7 +102,7 @@ field.
 gear the top players use"** for PoE2 today. Ascendancy share in the top 1,000
 is the only official popularity signal, and only once the league is running.
 
-## 3. Approaches considered
+## 3. Approaches considered [Skim]
 
 | | A. LLM-first RAG | B. **Data-first engine + LLM narrator (chosen)** | C. Pure rules/stat engine, no LLM |
 |---|---|---|---|
@@ -58,7 +113,7 @@ is the only official popularity signal, and only once the league is running.
 B fits the "cite, don't invent" requirement. A can't meet it. C can't produce
 the "why".
 
-## 4. Architecture
+## 4. Architecture [Skim]
 
 ```
             ┌──────────────── ingest (offline, per game version) ────────────────┐
@@ -111,7 +166,7 @@ the "why".
   the cited rows. A failed answer is retried once, then shown with the
   offending claims removed and flagged.
 
-## 5. Data sources: fetching and caching
+## 5. Data sources: fetching and caching [Skim]
 
 | Source | Fetch | Cache/versioning | Refresh trigger |
 |---|---|---|---|
@@ -129,7 +184,7 @@ deterministic job, so `rebuild --version X` gives byte-identical output.
 `data/` is git-ignored. A small `data/fixtures/` (a few rows per table from
 two versions) is committed for tests.
 
-## 6. Build schema (`Build`, pydantic v2, JSON-serializable)
+## 6. Build schema (`Build`, pydantic v2, JSON-serializable) [Skim]
 
 ```text
 Build
@@ -164,9 +219,9 @@ A build has to pass **validation** before anyone sees it:
 - Gems are compatible (support tags against skill tags, using RePoE data).
 - PoB2 imports it without errors, and `calc` is filled in.
 
-## 7. Goal 1: what we can and can't actually know
+## 7. Goal 1: what we can and can't actually know [Check — most important]
 
-### 7.0 Timeline: the notes-only window is the main case (decision)
+### 7.0 Timeline: the notes-only window is the main case (decision) [Check]
 
 GGG publishes notes for a major patch about a week **before** launch. Game
 files, and so RePoE, only update **at** launch, and PoB2 follows a few days
@@ -194,7 +249,7 @@ The **notes parser** is therefore a first-class part (M3), not a fallback.
 user passes a URL or pastes the text (`poe2a starters --notes-file`), because
 the official forum is behind Cloudflare and must not be scraped.
 
-### 7.0.1 Version mapping (my call)
+### 7.0.1 Version mapping (my call) [Check]
 
 - A **patch** is a wiki `versions` row (for example `1.0.1`).
 - Its data snapshot is the **last RePoE export whose version string starts
@@ -204,7 +259,7 @@ the official forum is behind Cloudflare and must not be scraped.
 - `diff A B` compares those two snapshots. The mapping is stored in
   `data/snapshots/index.parquet` and can be overridden by hand.
 
-### 7.0.2 Which PoB computes which number (my call)
+### 7.0.2 Which PoB computes which number (my call) [Check]
 
 PoB2 uses its own bundled data. Δ is therefore computed by running the
 **same build code under two PoB2 tags**: the release that matches each
@@ -216,7 +271,7 @@ In P1, where no new PoB exists, the "new" side is the old PoB with RePoE-style
 overrides for the stated note numbers. This is best effort and labeled. We
 do not inject RePoE data into PoB in general.
 
-### 7.0.3 What `starters` ranks (my call)
+### 7.0.3 What `starters` ranks (my call) [Check]
 
 The candidate set is skill+ascendancy pairs that either
 (a) have a reference build, or
@@ -275,7 +330,7 @@ consensus strong starters, with a source cited for each (guide or tier
 articles, ladder shares when we have them). The metric is overlap of the top
 10 (precision@10). This is a sanity check, not proof.
 
-## 8. Goal 3: suggesting a build
+## 8. Goal 3: suggesting a build [Skim]
 
 1. **Resolve input:** ascendancy and/or skill → snapshot ids. If only one is
    given, rank the other side by tag synergy with ascendancy nodes and by the
@@ -301,7 +356,7 @@ The MVP scope for this goal is limited: supports and gear templates get
 optimized, and the tree is seeded from the reference build plus a small swap
 search. Optimizing a tree from scratch is a later milestone.
 
-## 9. Reference set and evaluation set
+## 9. Reference set and evaluation set [Check]
 
 Two separate sets, so the tests aren't circular:
 
@@ -334,7 +389,7 @@ Tests:
 - Citation checker passes on all generated reports (golden test with the LLM
   stubbed, plus a nightly live run).
 
-## 10. Tech stack and repo layout
+## 10. Tech stack and repo layout [Skim]
 
 - **Python 3.13** with **uv**. Data handling: **DuckDB + Parquet**, **pydantic
   v2**, **httpx**, **typer** CLI, **pytest**.
@@ -364,7 +419,7 @@ poe2-advisor/
   docs/superpowers/{specs,plans}/
 ```
 
-## 11. MVP and milestones (each is a small stacked PR or a few)
+## 11. MVP and milestones (each is a small stacked PR or a few) [Check]
 
 | M | Delivers | Done when |
 |---|---|---|
@@ -381,7 +436,7 @@ poe2-advisor/
 **MVP = M0–M6.** Goal 1 runs end-to-end on real data. M7 follows straight
 after.
 
-## 12. Open questions (for the user)
+## 12. Open questions (for the user) [Decide]
 
 1. **Commercial or personal?** The wiki is CC BY-NC-SA. If this might ever be
    sold or ad-supported, wiki data has to go and we rely on RePoE (MIT) plus
@@ -393,7 +448,7 @@ after.
    Discord bot needed early?
 4. **Curation.** Backtest ground truth (each past league's strong starters) and the reference and eval build sets: *default: I draft them from cited guide, tier and creator sources, and you review them in the PR (§9).*
 
-## 13. Risks
+## 13. Risks [Skim]
 
 - **PoB headless fragility** (LuaJIT, native modules, PoB lagging behind a
   patch). Mitigation: M4 is a spike first, the PoB version is pinned, the
@@ -411,7 +466,7 @@ after.
   use. No getting around Cloudflare, no poe.ninja builds scraping, no
   unofficial character-window endpoints.
 
-## 14. Left to the builder
+## 14. Left to the builder [Skim]
 
 The exact Parquet table shapes, how stat ids are normalized, the scoring
 weights (config, tuned by backtest), prompt wording, and the internals of the
