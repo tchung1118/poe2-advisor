@@ -890,7 +890,8 @@ against the frozen expected values.
 
 ## 13. Risks [Skim]
 
-- **Engine scope.** The MVP covers hit builds only. Mitigation:
+- **Engine scope.** The MVP covers hits, DoT and triggers, but not minions or
+  totems. Mitigation:
   - coverage scoring and "can't evaluate yet" instead of wrong numbers;
   - stat ids are implemented in order of how often they appear;
   - one problem per milestone.
@@ -927,6 +928,5 @@ against the frozen expected values.
 - Exact snapshot struct shapes.
 - The internal layout of the stat-id → Mod table.
 - Search heuristics and time budgets.
-- Prompt wording.
 - The internals of the Lua bridge for the answer key.
 - The coverage weighting formula, within §6.2's rules.
