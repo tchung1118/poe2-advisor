@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "fx_dot_mini",
+  "name": "Fx Dot Mini",
+  "game_version": "1.0.1",
+  "class": "fx_class",
+  "ascendancy": "fx_ascendancy",
+  "level_target": 90,
+  "tree": {
+    "nodes": [1002, 1003, 1004, 1005],
+    "ascendancy_nodes": [],
+    "weapon_set_nodes": {"1": [1006]},
+    "jewels": []
+  },
+  "skills": [
+    {"role": "boss", "gem": {"id": "fx_spell", "level": 1, "quality": 0}, "supports": [], "weapon_set": null}
+  ],
+  "gear": {
+    "Ring": {"rarity": "unique", "unique_id": "fx_unique", "core": {"reason": "synthetic", "test": "curated"}},
+    "Amulet": {"rarity": "rare", "base_id": "fx_base", "mods": [
+      {"stat_id": "fx_life", "value": 45, "mod_id": "fx_prefix", "tier": 1, "core_mod": false}
+    ]}
+  },
+  "config": "standard:map_t15",
+  "provenance": ["fixture@fixture-1.0.0:builds.json#dot-mini"],
+  "estimated_cost": null
+}

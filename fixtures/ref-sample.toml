@@ -1,0 +1,9 @@
+schema_version = 1
+id = "fx_ref_sample"
+pob_code = "fx_not_a_real_pob_code"
+game_version = "1.0.1"
+source_url = "https://example.invalid/fixture"
+collected = "2026-12-25"
+archetype = "hit_spell"
+defence_style = "es_evasion"
+core_uniques = [{ id = "fx_unique", reason = "synthetic core unique" }]
