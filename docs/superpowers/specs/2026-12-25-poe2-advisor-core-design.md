@@ -1,16 +1,19 @@
 # PoE2 Advisor — Core Design
 
-Date: 2026-12-25 · Status: draft for review · Scope: design only, nothing built yet
+Date: 2026-12-25 · Status: draft for review (rev 3: goal 3 is now the MVP) · Scope: design only, nothing built yet
 
 ## Review guide (start here, about 10 minutes)
 
-**In one paragraph:** code produces every number and the LLM only explains
-it. A checker rejects any number in an answer that isn't in a cited source
-row. The data comes from game-file extracts (RePoE), GGG's official tree
-export and the wiki, with Path of Building run headless as the calculator.
-For goal 1 the honest limit is that **no legitimate source shows what skills
-and gear the meta uses**. The tool can say what changed and how that affects
-known builds, but it can't say what people will play.
+**In one paragraph:** the MVP is **goal 3**. You give an ascendancy and/or a
+skill, and it suggests a build that **passes a measurable endgame bar** in
+Path of Building (PoB): T15 mapping and pinnacle bosses, on modest, not
+"chase", gear. The bar comes from known-good builds, not from me. Code
+produces every number and the LLM only explains it; a checker rejects any
+number that isn't in a cited source row. The data comes from game-file
+extracts (RePoE), GGG's official tree export and the wiki, with PoB run
+headless. Goal 1 (patch → starters) comes after and reuses the same parts. Its
+honest limit is that no legitimate source shows what skills and gear the meta
+uses.
 
 **Section tags:** each heading below is marked
 **[Decide]** (needs your answer), **[Check]** (a call I made that changes
@@ -18,61 +21,72 @@ what gets built) or **[Skim]** (reference, low risk).
 
 ### Needs your attention most (in order)
 
-1. **Is goal 1 framed right? (§7.0, §7)** Notes come out about a week before
-   launch, but game data only updates *at* launch, so the first starter
-   report has to work **from the notes alone**. It is labeled as an estimate
-   and gets sharper as data (P2) and PoB (P3) arrive. If you expected exact
-   numbers on notes day, that isn't possible, and this is the place to say so.
-2. **The four open questions (§12) [Decide].** The ones that matter most:
-   - *Personal or commercial?* Commercial use removes the wiki data (its
-     license is non-commercial).
-   - *Will you register an app with GGG?* Without it there's no popularity
-     data at all, even ascendancy shares.
-   Each question has a default if you don't answer.
-3. **What "likely strong" is scored on (§7, score inputs a–d) [Check].** It
-   uses PoB before/after numbers for known builds, the size of buffs and
-   nerfs by tag, how much the build depends on specific gear, and optionally
-   last league's ladder shares. Is that the right idea of "strong starter"
-   for you? For example, should league-start cost or how smooth it is to
-   level matter more?
-4. **MVP cut (§11) [Check].** MVP is M0–M6, meaning goal 1 end to end. Goal 3
-   (`suggest`) is M7, right after. If you'd rather see goal 3 sooner, the
-   order can be swapped.
-5. **Curated builds (§9) [Check].** The quality depends on a hand-picked set
-   of known-good builds, which I'd draft from cited guides and you'd review.
-   That review work falls on you.
+1. **The viability bar (§8.1) [Check].**
+   - What it is: "handles T15 maps and endgame bosses" is defined as passing
+     these checks in PoB:
+     - resistances capped;
+     - bossing DPS, mapping DPS, max hit taken and life+ES each at or above
+       the **25th percentile of known-good endgame builds**, re-run on the
+       same gear.
+   - What to check: is that the right test, and is p25 strict enough?
+2. **"Not too expensive" (§8.2) [Decide].**
+   - Rare-item prices can't be fetched legitimately, so cost is limited by
+     *allowed gear*:
+     - mid-tier rare mods;
+     - at most 2 uniques, none boss-only or drop-restricted.
+   - poe.ninja's currency prices work. **Unique prices returned nothing when
+     I tried**, so that's a spike in M5.
+   - What to check: does this match your idea of cheap to try?
+3. **MVP cut (§11) [Check].** M0–M6 ends with `poe2a suggest` passing the bar
+   for at least 4 of 5 held-out test pairs. Goal 1 is M7–M8.
+4. **Curated builds (§9) [Check].** Both the bar and the starting builds
+   depend on a hand-picked set of 15 or more known-good endgame builds. I'd
+   draft it from cited guides, and the review falls on you.
+5. **Remaining open questions (§12) [Decide]:**
+   - personal or commercial (the wiki license is non-commercial);
+   - whether you'll register a GGG app for ladder data (only goal 1 needs it);
+   - whether a CLI is enough.
 
 ### Calls I made, worth a quick look
 
-- How a patch maps to a data version (§7.0.1).
-- Computing before/after numbers by running two PoB releases (§7.0.2).
-- `starters` ranks only pairs that have a known build or are touched by a
-  change, not all 1,279 × 23 (§7.0.3).
+- Suggestions start from the closest known-good build and are improved
+  with a PoB-scored search; no trees from scratch in the MVP (§8.3).
+- Two fixed PoB setups, `mapping` and `bossing` (pinnacle boss) (§8.1).
 - Reference builds and test builds are kept separate (§9).
 - Python + DuckDB + Claude, CLI first (§10).
-- poe2db is never scraped (§5).
+- poe2db and the trade site are never scraped (§5, §8.2).
+- For goal 1, later: the notes-only first report, the version mapping, and
+  running two PoB releases for before/after numbers (§7.0–7.0.3).
 
 ### Safe to skim
 
-§2 (research results, already summarized above), §3 (approaches; B is
-chosen), §4–§6 (architecture, sources, schema), §8 (goal 3 mechanics), §13–14.
+- §2: research results, already summarized above.
+- §3: approaches; B is chosen.
+- §4–§6: architecture, sources, schema.
+- §7: goal 1, after the MVP.
+- §13–14: risks, and what's left to the builder.
 
 ## 1. Intent [Skim]
 
 A personal tool for Path of Exile 2 players that answers two questions with
 cited, real data, not invented numbers:
 
-1. **Patch → starters (priority 1).** When GGG publishes patch notes, which
-   starter builds are likely to be strong this patch or league, and why
-   (which concrete changes help or hurt them).
-2. **Ascendancy/skill → build (priority 3).** Given an ascendancy and/or a main
-   skill, suggest a build to try: passive tree, key items and stats, and skill
-   gem and support setup.
+1. **Ascendancy/skill → build (MVP; your goal 3).** Given an ascendancy
+   and/or a main skill, suggest a build to try: passive tree, key items and
+   stats, and gem setup. It has to **actually work in endgame (T15 maps and
+   endgame bosses) without expensive gear** (§8).
+2. **Patch → starters (after the MVP; your goal 1).** When GGG publishes
+   patch notes, which starter builds are likely to be strong this patch or
+   league, and why (§7).
 
-Priority 2 (builds for a budget of about X divine) is **not designed here**.
-The architecture only has to leave room for it: price data is a separate
-source behind the same interface, and the build schema has an optional cost
-field.
+**Order:** these were your priorities 1 and 3. You agreed on 2026-12-25 to
+build goal 3 first, because it can be checked in PoB and doesn't depend on
+the patch-notes timing problem.
+
+Budget planning for about X divine (your goal 2) is **not designed here**.
+Goal 3 only takes a thin slice of it, the modest gear profile (§8.2). The
+architecture leaves room for the rest: price data is a separate source behind
+the same interface, and the build schema has an optional cost field.
 
 ### Anti-goals (what would count as failure even if it runs)
 
@@ -82,6 +96,7 @@ field.
   confident it is and what evidence it used (§7).
 - Scraping against a site's terms or around bot protection (Cloudflare 403s,
   closed APIs).
+- Suggesting a build as "works in endgame" when it fails the PoB bar, or showing it without its failed checks.
 
 ## 2. Verified research (2026-12-25) [Skim]
 
@@ -176,7 +191,7 @@ the "why".
 | Wiki patch notes | `action=parse&page=Version_<x>&prop=wikitext`; the list of patches comes from the `versions` table | `data/raw/notes/<x>.wikitext` | When a new `versions` row appears |
 | PoB2 | `git worktree` per release tag, picked by patch date (§7.0.2) | `vendor/pob/<tag>/` (gitignored) | `poe2a pob fetch` when a new tag appears |
 | GGG ladder (optional) | OAuth `client_credentials`; `/league/<l>/ladder?realm=poe2`, 1,000 entries | `data/ladder/<league>/<utc-ts>.parquet` | Every 6 hours during a league, if credentials exist |
-| poe.ninja economy (later, goal 2) | Documented economy endpoints | `data/economy/…` | Not in MVP |
+| poe.ninja economy | `/poe2/api/economy/exchange/current/overview?league=…&type=Currency` (verified working); unique prices: spike in M5 (§8.2) | `data/economy/<league>/<utc-ts>.parquet` | Daily during a league; used only for the unique price cap |
 | poe2db.tw | **Not ingested.** Links only, for a human to check | — | — |
 
 Raw data is never edited. Normalized snapshots are rebuilt from raw data by a
@@ -219,7 +234,7 @@ A build has to pass **validation** before anyone sees it:
 - Gems are compatible (support tags against skill tags, using RePoE data).
 - PoB2 imports it without errors, and `calc` is filled in.
 
-## 7. Goal 1: what we can and can't actually know [Check — most important]
+## 7. Goal 1 (after MVP): what we can and can't actually know [Check]
 
 ### 7.0 Timeline: the notes-only window is the main case (decision) [Check]
 
@@ -330,31 +345,115 @@ consensus strong starters, with a source cited for each (guide or tier
 articles, ladder shares when we have them). The metric is overlap of the top
 10 (precision@10). This is a sanity check, not proof.
 
-## 8. Goal 3: suggesting a build [Skim]
+## 8. Goal 3 (MVP): suggesting a build that actually works [Check — most important]
+
+**Your requirement:** a suggestion should handle **most endgame farming, T15
+maps and endgame bosses**, and shouldn't be too expensive to try. "Works"
+therefore has to be a test the tool can run, not an opinion.
+
+### 8.1 Viability bar (my call; the numbers come from data, not from me)
+
+Every suggestion is run through PoB2 with **two fixed configs**:
+
+- **`mapping`:** enemy = none, T15 map-level monsters.
+- **`bossing`:** `enemyIsBoss = "Pinnacle"`, which is PoB2's own
+  Guardian/Pinnacle Boss setting and uses PoB's pinnacle damage and
+  penetration values.
+
+The build passes when **all** of these hold, with gear at the *modest
+profile* (§8.2):
+
+| Check | Threshold |
+|---|---|
+| Elemental resistances capped (and chaos ≥ a set floor) | Hard rule: 75%, the game cap (from data) |
+| Bossing DPS | ≥ **p25 of the reference set's** bossing DPS, with the reference builds re-run at the same modest profile |
+| Mapping DPS | ≥ p25 of the reference set's mapping DPS |
+| Max hit taken (PoB `MaximumHitTaken`, worst element/phys) | ≥ p25 of the reference set |
+| Life + ES pool | ≥ p25 of the reference set |
+| Attribute and level requirements met at `level_target` = 90 | Hard rule |
+
+- Thresholds are **percentiles of known-good builds**, re-run under
+  identical assumptions. The bar therefore moves with the patch and is never
+  a number I made up.
+- p25 means "at least as good as the weaker end of builds people actually
+  clear endgame with". It is a config value.
+- The report shows each check with the build's value, the threshold and the
+  reference builds it came from. A build that fails is reported as failing,
+  with the checks it missed, and is not hidden.
+
+### 8.2 "Not too expensive": the modest gear profile (my call)
+
+Rare-item prices aren't knowable legitimately. GGG's trade site has no
+documented API, and we don't scrape it. Cost is therefore controlled by
+**what gear is allowed**, not by pricing every slot:
+
+- **Rares:** built from slot templates (base type plus the mod groups PoB
+  says matter most). Each mod is capped at a **mid tier**, for example at
+  most the 3rd-best tier for the item level. The cap is config, and tier
+  data comes from RePoE `mods.json`. Mods are limited to the normal number
+  of prefixes and suffixes, with no crafted perfection.
+- **Uniques:** allowed only if they're **not "chase"**:
+  - Not boss-only or drop-restricted. The wiki `items` table has
+    `drop_monsters`, `is_drop_restricted` and `drop_areas`; we use those as a
+    rarity proxy, and cite them.
+  - Not over a price cap, **if** a price source is available (below).
+  - At most N uniques per build. Default N = 2, config.
+- **Price data, verified today:** poe.ninja's PoE2 *currency* exchange
+  endpoint works (`/poe2/api/economy/exchange/current/overview?type=Currency`,
+  and `Fragments` works too). It returned **nothing for the unique item
+  types** I tried (`UniqueWeapon`, `UniqueArmour`, `UniqueAccessory`,
+  `UniqueJewel`). Unique prices are therefore an **open spike in M7**. If no
+  documented source turns up, the cheap-unique rule falls back to the drop
+  proxy alone, and the report says "price not checked".
+- Every report lists the uniques it needs, with their drop source, and the
+  rare mods it needs, with their tier, so you can judge the cost yourself.
+
+This is the thin slice of goal 2 that goal 3 needs. A real budget planner
+("about X divine") is still later.
+
+### 8.3 Pipeline
 
 1. **Resolve input:** ascendancy and/or skill → snapshot ids. If only one is
    given, rank the other side by tag synergy with ascendancy nodes and by the
    reference set.
-2. **Seed:** if the reference set has a build with this skill+ascendancy, start
-   from it, re-based to the current snapshot. Otherwise use the closest one by
-   skill tags.
-3. **Fill in:**
-   - Supports: candidates ranked by PoB Δdps, trying the top-k compatible
-     supports greedily.
-   - Tree: path towards notables whose stats match the skill's damage and
-     defence tags, using shortest-path over the GGG node graph within the
-     point budget, then a PoB-scored local swap pass.
-   - Gear: slot templates, meaning base type by weapon and attribute
-     requirement plus the mod groups that PoB says matter most for this build.
-   - Uniques: only those whose mods show a PoB gain.
-4. **Validate** (§6), then the LLM writes the explanation from the build and
-   its citations.
+2. **Seed:** if the reference set has a build with this skill+ascendancy,
+   start from it, re-based to the current snapshot. Otherwise start from the
+   closest one by skill tags and its ascendancy notables.
+3. **Re-gear to the modest profile:** replace the seed's gear with
+   template rares and allowed uniques.
+4. **Optimize against the bar**, using PoB, in rounds:
+   - Supports: top-k compatible supports by Δ bossing DPS, chosen greedily.
+   - Tree: a local swap search. Remove the lowest-value node, add the
+     best-value reachable node, and keep a swap only if the bar checks don't
+     get worse. Resistances are fixed by gear or tree before DPS is chased.
+   - Gear mods: choose which mid-tier mod groups go in each template.
+   - Stop when every check passes and a round gains less than 2%, or when the
+     time budget runs out.
+5. **Validate** (§6) and run the bar (§8.1). The LLM then writes the
+   explanation from the build, the check results and the citations.
 
-The output is a Build JSON, a PoB2 code to open in PoB, and a Markdown report.
+**Output:**
 
-The MVP scope for this goal is limited: supports and gear templates get
-optimized, and the tree is seeded from the reference build plus a small swap
-search. Optimizing a tree from scratch is a later milestone.
+- Build JSON.
+- PoB2 code, for you to open in PoB and confirm.
+- Markdown report:
+  - pass or fail for each check;
+  - required uniques and rares, with tiers;
+  - gem setup;
+  - tree summary: keystones and notables, with the reasons;
+  - what it can't know.
+
+### 8.4 Honest limits
+
+- **PoB DPS is a sheet number.** It doesn't capture clear speed, how a skill
+  feels to play, mechanics where you have to stand still and channel, or
+  bugs.
+- **"Handles T15 and bosses" means it matches the weaker end of known-good
+  builds on paper.** It is not a guarantee.
+- **Skill+ascendancy pairs with no similar reference build** will start from
+  a weaker seed and may not pass the bar. The report will say so instead of
+  forcing a pass.
+- **A tree built from scratch**, with no seed, is not in the MVP.
 
 ## 9. Reference set and evaluation set [Check]
 
@@ -376,7 +475,7 @@ Each build has a PoB2 code,
 `game_version`, a source URL (guide or creator), the date collected and tags
 (starter/endgame).
 
-- Target: at least 20 builds for 1.0.x, plus at least 5 per earlier league
+- Target: at least 15 endgame (T15 and pinnacle-capable) builds for 1.0.x for the MVP, then 20 or more; plus at least 5 per earlier league
   for backtests.
 - Collection is manual. Guide sites publish PoB codes. We store the code and
   the link, not the guide text.
@@ -384,8 +483,8 @@ Each build has a PoB2 code,
 Tests:
 
 - Every eval build imports into PoB2 and validates.
-- `suggest(asc, skill)` for each eval pair produces a valid build, with
-  Δdps against the eval build shown.
+- `suggest(asc, skill)` for each held-out eval pair produces a valid build and is run through the viability bar. MVP target: at least 4 of 5 pass, and every failure is reported with the checks it missed.
+- Calibration check: every reference build, re-run at the modest profile, should pass the bar except roughly its bottom quarter, which is p25 by construction. If not, the profile or the configs are off.
 - Citation checker passes on all generated reports (golden test with the LLM
   stubbed, plus a nightly live run).
 
@@ -421,20 +520,23 @@ poe2-advisor/
 
 ## 11. MVP and milestones (each is a small stacked PR or a few) [Check]
 
+The order was changed on 2026-12-25 at your request: **goal 3 is the MVP**,
+and goal 1 follows and reuses the same parts.
+
 | M | Delivers | Done when |
 |---|---|---|
 | M0 | Repo skeleton, mise/uv, CI (lint and test) | `pytest` passes in CI |
-| M1 | Sources + snapshots: RePoE at a version, GGG tree, wiki Cargo, notes | `poe2a snapshot build 1.0.1.2.2` produces parquet; fixtures tests |
-| M2 | Data query API with cite_ids | Query gem levels or node stats with citations |
-| M3 | Differ: notes parser (verbatim-quote extraction, entity linking) + data diff + linking | `poe2a diff 1.0.0 1.0.1` gives a ChangeSet that marks noted vs stealth changes; notes-only ChangeSet from a pasted notes file |
-| M4 | **Spike, then integration: PoB2 headless** (import code → calc JSON) | An eval build's DPS matches the PoB GUI within 1% |
-| M5 | Build schema + validator + PoB code round trip; reference set v1 (≥10) + eval set v1 (≥5, held out) | All eval builds validate |
-| M6 | Goal 1 report: `poe2a starters --patch 1.0.1` (scoring + LLM narration + cite check) | P1 (notes-only) and P2/P3 reports produced; citation checker green; backtest 0.5→1.0 run and recorded |
-| M7 | Goal 3: `poe2a suggest --asc X --skill Y` (seeded) | Valid builds for all eval pairs |
-| Later | Ladder ingest (once an OAuth app is approved), tree optimizer, web UI, goal 2 budget (economy source + `estimated_cost`) | — |
+| M1 | Sources + snapshots: RePoE at a version, GGG tree, wiki Cargo (including `items` drop fields) | `poe2a snapshot build 1.0.1.2.2` produces parquet; fixtures tests |
+| M2 | Data query API with cite_ids | Query gem levels, node stats and mod tiers with citations |
+| M3 | **Spike, then integration: PoB2 headless** (import code → calc JSON, `mapping`/`bossing` configs, `MaximumHitTaken`) | A reference build's DPS and max hit match the PoB GUI within 1% |
+| M4 | Build schema + validator + PoB code round trip; reference set v1 (≥15 endgame builds) + eval set v1 (≥5, held out) | All builds validate and import |
+| M5 | Viability bar + modest gear profile (§8.1–8.2); unique-price spike (poe.ninja) | Reference builds re-run at the modest profile; thresholds computed and cited |
+| M6 | **Goal 3:** `poe2a suggest --asc X --skill Y` (seed → re-gear → optimize → bar → LLM report + cite check) | ≥4 of 5 eval pairs pass the bar; failures are reported honestly; citation checker green |
+| M7 | Differ: notes parser (verbatim-quote extraction, entity linking) + data diff | `poe2a diff 1.0.0 1.0.1` gives a ChangeSet that marks noted vs stealth changes; notes-only ChangeSet from a pasted notes file |
+| M8 | Goal 1: `poe2a starters --patch …` (P1/P2/P3 reports, reusing M3–M5) | Reports produced; backtest 0.5→1.0 recorded |
+| Later | Ladder ingest (once an OAuth app is approved), tree built from scratch, web UI, goal 2 budget planner | — |
 
-**MVP = M0–M6.** Goal 1 runs end-to-end on real data. M7 follows straight
-after.
+**MVP = M0–M6.**
 
 ## 12. Open questions (for the user) [Decide]
 
@@ -447,6 +549,8 @@ after.
 3. **Interface.** A CLI that writes Markdown reports is assumed. Is a web UI or
    Discord bot needed early?
 4. **Curation.** Backtest ground truth (each past league's strong starters) and the reference and eval build sets: *default: I draft them from cited guide, tier and creator sources, and you review them in the PR (§9).*
+5. **Is "modest gear" what you mean by not too expensive? (§8.2)** *Default: rares capped at mid-tier mods (at most the 3rd-best tier), at most 2 uniques, none boss-only or drop-restricted, plus a price cap if we find a documented price source. All of these are config values.* If you think in divines ("about 5 div to try it out"), that needs real rare pricing, which is goal 2 and has no legitimate data source today.
+6. **Bar strictness (§8.1).** *Default: p25 of known-good endgame builds.* A higher bar gives fewer suggestions that pass but more confidence in each.
 
 ## 13. Risks [Skim]
 
@@ -462,6 +566,8 @@ after.
   only from tool results, and golden tests.
 - **Overclaiming meta knowledge.** Mitigation: a fixed "what this can't know"
   section in each report, and confidence labels.
+- **Bar calibration.** With too few reference builds, or builds of one archetype, p25 is noisy or skewed. Mitigation: at least 15 builds spread across archetypes (attack, spell, minion, DoT); the report shows how many builds the threshold came from; checks are per archetype once there are enough builds.
+- **Modest-profile realism.** "Mid-tier rare" may not match what is actually cheap in a given league. Mitigation: it is config, and we can check it against a few real cheap items once a price source exists.
 - **Terms of service.** Only documented APIs, open repos and polite wiki API
   use. No getting around Cloudflare, no poe.ninja builds scraping, no
   unofficial character-window endpoints.
