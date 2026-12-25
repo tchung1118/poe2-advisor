@@ -446,7 +446,7 @@ Build
           jewels: [{socket_hash, item: ItemSpec}] }
   skills: [{ role: boss|clear|both|utility, gem: {id, level, quality}, supports: [{id, level}], weapon_set? }]
   gear: {slot: ItemSpec}
-     ItemSpec = Unique{unique_id} | Rare{base_id, mods: [{mod_id, tier, values}]}
+     ItemSpec = Unique{unique_id, core?: {reason, test}} | Rare{base_id, mods: [{stat_id, value, mod_id?, tier?, core_mod: bool}]}
   config: { enemy: map_t15 | pinnacle, active_buffs: [...], conditions: {...} }
   eval?: { per_problem: {problem_id: {value, threshold, pass, breakdown}}, coverage, unsupported: [...] }
   provenance: [cite_id]
