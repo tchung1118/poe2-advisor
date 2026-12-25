@@ -1109,7 +1109,12 @@ by the engine chain (F1 → F3 → F4/F5), not by the total amount of work.
 6. **Interface (§10.1).** *Default: an MCP server for the agent in your
    backrooms workspace, plus a CLI; no LLM inside the tool.* Is "an agent in a
    backrooms workspace drives the tool" what you meant?
-. **How agents claim work (§11.5).** *Default: GitHub issues, one per brief.*
+7. **Sharing snapshots between workspaces.** Each new workspace fetches game
+   data again (about a minute) and builds again (a few minutes). *Default:
+   accept that.* A shared, read-only snapshot location would need a place
+   you're happy for every workspace to write to once. `/cache` is meant for
+   tool caches, not for this.
+8. **How agents claim work (§11.5).** *Default: GitHub issues, one per brief.*
    Can other users' backrooms agents create, assign and comment on issues in
    this repo? If not, we use claim files in the repo (`status:` in each
    brief, changed by a small PR).
