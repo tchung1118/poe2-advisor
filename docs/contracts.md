@@ -18,9 +18,12 @@
 ## Provenance
 
 ```text
-Source   { kind: repoe|ggg_tree|wiki|notes|economy|ladder|ingame|answer_key,
+Source   { kind: repoe|ggg_tree|wiki|notes|economy|ladder|ingame|answer_key|fixture,
            repo_or_url, ref /* commit, tag, revid, date */, path, key, fetched_at }
-CiteId   = stable hash of Source (string, e.g. "repoe@<commit>:mods.json#<mod_id>")
+CiteId   = "{kind}:{path}#{key}" (deterministic; separators escaped), e.g. "repoe@<commit>:mods.json#<mod_id>"
+
+`fixture` sources are synthetic test data. They must never be shown to users
+as game numbers (`Status.synthetic` flags a fixture snapshot).
 ```
 
 ## Snapshot (produced by A, consumed by everyone)
