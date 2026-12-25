@@ -1,20 +1,25 @@
 # PoE2 Advisor — Core Design
 
-Date: 2026-12-25 · Status: draft for review (rev 4) · Scope: design only, nothing built yet
+Date: 2026-12-25 · Status: draft for review (rev 5) · Scope: design only, nothing built yet
 
-## What changed in rev 4
+## What changed in rev 5
 
-- **We write our own calculator in Rust.** PoB is no longer part of the tool.
-  It is used only as an **answer key in tests**, and that is up to you (§12,
-  question 1).
-- **Goal 3 is organized around a list of build problems** (§8): damage,
-  "don't get one-shot", recovery, ailments, "runs at all". Gates are solved
-  first and trade-offs are balanced together.
-- **Pinnacle-boss DPS is the main thing the optimizer maximizes.** Mapping
-  clear is a gate it has to pass, not something it pushes higher.
-- **Everything is Rust**, built as one binary. The LLM is called over plain
-  HTTP because there is no official Rust SDK. The default model is
-  `claude-opus-5-5`.
+- **Rust is confirmed.** I write it, and you own the math through
+  `poe2a explain` (§6.7). It prints every number step by step, with the
+  formula, the inputs and their sources, so you never have to read Rust to
+  check a calculation.
+- **Damage over time and triggered skills are in the MVP.** Minions stay
+  later. The engine milestones grow from 2 to 4.
+- **No dependence on PoB, even in CI.**
+  - PoB is run **once, by hand**, on the known-good builds.
+  - Its numbers are committed as **fixed expected values**, and tests
+    compare against those files.
+  - PoB is re-run only when you choose to refresh them, for example after a
+    patch.
+
+Rev 4, kept: our own calculator, the problem list (gates first, then
+pinnacle-boss DPS maximized, with T15 clear as a gate), and one Rust binary
+that calls the Claude API over HTTP (`claude-opus-5-5`).
 
 ## Review guide (start here, about 10 minutes)
 
@@ -26,15 +31,15 @@ skill, and it suggests a build that **passes a measurable endgame bar**:
 
 How the numbers work:
 - Our own **Rust engine** computes every number from game data (RePoE stat
-  ids).
+  ids). It covers hits, damage over time and triggered skills.
+- Every number can be explained step by step with `poe2a explain`.
 - The engine tells you when a build uses mechanics it doesn't support yet,
   instead of guessing.
 - The bar comes from known-good builds, not from me.
 - The LLM only explains, and a checker rejects any number that isn't in a
   cited source row.
 
-Goal 1 (patch → starters) comes after and reuses the engine. Re-running a
-build on old and new data becomes cheap.
+Goal 1 (patch → starters) comes after and reuses the engine.
 
 **Section tags:** each heading below is marked
 **[Decide]** (needs your answer), **[Check]** (a call I made that changes
@@ -42,28 +47,33 @@ what gets built) or **[Skim]** (reference, low risk).
 
 ### Needs your attention most (in order)
 
-1. **Our own engine: scope and accuracy (§6) [Decide/Check].**
+1. **Engine scope and accuracy (§6) [Check].**
    - The size of the job:
      - PoB2's math is about 34,000 lines of Lua;
      - about 1,600 distinct stats appear on the tree;
      - about 530 appear on normal rare-item mods.
-   - The MVP engine covers **hit-based attacks and spells** and the core
-     defences.
-   - Damage over time, minions, triggered skills and totems come later.
-   - Every build gets a **coverage score**. If too much of a build is
-     unsupported, it is reported as "can't evaluate yet".
-   - **Your call: may PoB be used as a test-only answer key** to check our
-     numbers in CI? Without it, accuracy can only be checked against in-game
-     numbers you read off by hand.
+   - The MVP covers:
+     - **hits** (attacks and spells);
+     - **damage over time** (ignite, poison, bleed, and damage-over-time
+       skills);
+     - **triggered skills** (trigger rate, cooldown, energy);
+     - the core defences.
+   - **Minions and totems come later.**
+   - Every build gets a **coverage score**. Unsupported mechanics make the
+     result "can't evaluate yet", never a guessed number.
+   - **Accuracy check:** PoB is run once, by hand, and its numbers are frozen
+     into fixture files (§6.4). Is that acceptable, given "not dependent on
+     PoB"? The tool and CI never run PoB.
 2. **The problem list and the bar (§8.1) [Check].** Which problems are gates,
    which are trade-offs, and where each threshold comes from. The thresholds
    are the 25th percentile (p25) of known-good builds.
 3. **"Not too expensive" (§8.2) [Decide].** Unchanged from rev 3: mid-tier
    rare mods and at most 2 uniques, none boss-only. poe.ninja has no unique
    prices that I could find.
-4. **MVP cut (§11) [Check].** The engine grows one problem at a time, and
-   each step is a small PR. The MVP ends with `suggest` passing the bar for
-   at least 4 of 5 held-out test pairs, limited to supported archetypes.
+4. **MVP cut (§11) [Check].** It is now M0–M9, because DoT and triggers add
+   two engine milestones (hits → DoT → triggers, each a small PR). The MVP
+   ends with `suggest` passing the bar for at least 4 of 5 held-out test
+   pairs.
 5. **Curated builds (§9) [Check].** At least 15 known-good endgame builds,
    which I draft and you review. With our own engine they have to be
    imported from PoB codes, and that importer is part of the MVP.
@@ -71,6 +81,8 @@ what gets built) or **[Skim]** (reference, low risk).
 ### Calls I made, worth a quick look
 
 - One Rust workspace, one binary, and the Claude API over raw HTTP (§10).
+- How you own the math: `poe2a explain`, one documented file per mechanic, and `docs/math/` (§6.7).
+- DoT and trigger numbers are steady-state, with no ramp-up (§6.3).
 - Snapshots are stored as normalized, compressed JSON and loaded into
   memory, with no database (§5, §10).
 - Suggestions start from the closest known-good build and are improved by a
@@ -157,15 +169,15 @@ alternatives were dropped:
 - *LLM-first RAG* invents numbers.
 - *Rules only, no LLM* can't explain its reasoning.
 
-**Calculator (rev 4):**
+**Calculator (rev 5):**
 
-| | A. **Own engine, PoB as test-only answer key (chosen, pending your OK)** | B. Own engine, no PoB at all | C. Port PoB's Lua to Rust or Python |
+| | A. **Own engine, with PoB numbers frozen once as expected values (chosen)** | B. Own engine, no PoB at all | C. Port PoB's Lua to Rust or Python |
 |---|---|---|---|
-| How | A Rust engine reads RePoE stat ids. In CI, reference builds are run through both engines and the build fails if they drift past a tolerance | Same engine; ground truth is in-game numbers you record by hand | Translate PoB's 34k lines |
+| How | A Rust engine reads RePoE stat ids. PoB is run once by hand; its numbers are committed as fixtures and tests compare against them | Same engine; ground truth is in-game numbers you record by hand | Translate PoB's 34k lines |
 | Pros | Measurable accuracy from day one; fast for search; no runtime dependency | Fully independent | Highest coverage soonest |
-| Cons | Needs LuaJIT plus a PoB checkout in CI (dev-only) | Few data points; bugs go unnoticed | Huge job; inherits PoB's design and keeps chasing its updates |
+| Cons | A one-time, manual PoB run per refresh; PoB can be wrong, so overrides with a source are allowed | Few data points; bugs go unnoticed | Huge job; inherits PoB's design and keeps chasing its updates |
 
-**Language (rev 4):**
+**Language (rev 4, confirmed in rev 5):**
 
 | | **All Rust, one binary (chosen)** | Rust engine + Python shell (PyO3) |
 |---|---|---|
@@ -207,7 +219,7 @@ output. Doing it over HTTP is cheaper than maintaining a second language.
              ▼
      CLI (clap) → Markdown report + Build JSON + PoB code (export, for you to open in PoB)
 
-  dev/CI only:  oracle harness → PoB2 headless (LuaJIT) on reference builds → compare
+  manual, rare:  answer-key harness → PoB2 headless → fixtures/answer-key/*.json (committed)
 ```
 
 ### Key rules
@@ -235,7 +247,7 @@ output. Doing it over HTTP is cheaper than maintaining a second language.
 | Wiki patch notes | `action=parse&page=Version_<x>&prop=wikitext` | `data/raw/notes/<x>.wikitext` | New `versions` row |
 | poe.ninja economy | `/poe2/api/economy/exchange/current/overview?league=…&type=Currency` (verified); uniques are a spike (§8.2) | `data/economy/<league>/<utc-ts>.json` | Daily during a league |
 | GGG ladder (optional, goal 1) | OAuth `client_credentials`, `/league/<l>/ladder?realm=poe2` | `data/ladder/<league>/<ts>.json` | Every 6 hours, if credentials exist |
-| PoB2 (**CI answer key only**) | Pinned tag checkout plus LuaJIT via mise | `vendor/pob/<tag>/` (gitignored) | Bump in a PR |
+| PoB2 (**one-time answer key only**) | Pinned tag checkout plus LuaJIT via mise, run by hand | `vendor/pob/<tag>/` (gitignored); output committed to `fixtures/answer-key/` | Only when you choose to refresh |
 | poe2db.tw | **Not ingested** | — | — |
 
 - Raw data is never edited.
@@ -265,6 +277,10 @@ PoE's damage and defence math is mostly **stat aggregation, then formulas**.
 3. **Evaluate formulas** per problem (§8.1):
    - **hits:** base damage → added damage → conversion → increased/more →
      crit → speed → enemy resistance/penetration → hit DPS;
+   - **damage over time:** ailment or skill base → increased/more → duration
+     and stacking → enemy resistance → DoT DPS;
+   - **triggers:** event rate (from the engine) → energy/cooldown → trigger
+     rate × damage per use;
    - **defences:** resistances, armour, evasion, energy shield, block, max
      hit taken per damage type, life/ES pool, recovery, mana and spirit
      budget, attribute requirements.
@@ -288,38 +304,68 @@ PoE's damage and defence math is mostly **stat aggregation, then formulas**.
 
 ### 6.3 MVP scope
 
-- **In:**
-  - hit-based attacks and spells, including crit, attack and cast speed,
-    elemental and physical conversion, and penetration/exposure;
-  - skill and support per-level stats;
-  - keystones that are simple flags or overrides;
-  - resistances, armour, evasion, energy shield, block, max hit, life/ES
-    pool, mana sustain, spirit reservation, attribute requirements.
+- **In: hits.**
+  - Attacks and spells, including crit, attack and cast speed, elemental and
+    physical conversion, and penetration/exposure.
+  - Skill and support per-level stats.
+  - Keystones that are simple flags or overrides.
+- **In: damage over time.**
+  - Ignite, poison and bleed: chance to apply, the ailment's damage based on
+    the hit, duration, stacking rules (one strongest vs stacking, per
+    ailment, from data and wiki mechanics), and the share of hits that apply
+    it.
+  - Damage-over-time skills, both damage-over-time spells and ground
+    effects, with their own base damage and duration.
+  - DoT DPS is shown per type and in total, against the pinnacle and T15
+    enemy models.
+- **In: triggered skills.**
+  - Trigger and meta skills: energy gained per event, energy cost, cooldown,
+    and the trigger rate this gives (capped by cooldown).
+  - The **event rate comes from the engine's own numbers** for the skill that
+    causes it, for example crits per second from the hit model.
+  - The triggered skill's damage per use × trigger rate gives DPS.
+  - Combined DPS = main skill + triggered skills + DoT, and the breakdown
+    keeps each part separate.
+- **In: defences.** Resistances, armour, evasion, energy shield, block, max
+  hit, life/ES pool, mana sustain, spirit reservation, attribute
+  requirements.
+- **Steady state, stated plainly.** DoT and trigger numbers assume combat
+  that has run long enough for stacks and rates to settle. Ramp-up time is
+  listed under "what this can't know".
 - **Later:**
-  - damage over time and ailments (ignite, poison, bleed);
-  - minions, triggers and totems;
-  - complex conditional uptime such as "on kill" and stacking buffs;
+  - minions and totems;
+  - complex conditional uptime such as "on kill" and stacking buffs beyond
+    ailments;
   - jewels with radius effects;
   - recovery over time;
   - ailment and stun avoidance.
 
   These are added one problem at a time (§11).
 
-### 6.4 Accuracy
+### 6.4 Accuracy, without depending on PoB
 
-**With PoB as a CI answer key (option A, pending your OK):**
-- An `oracle` test job loads each reference build in PoB2 headless with the
-  same configs.
-- It compares hit DPS, max hit per type, resistances and life/ES with our
-  engine's numbers.
-- Tolerance is 2%, config. Any build above tolerance fails CI and reports
-  which stat groups differ.
-- PoB never runs in the tool itself.
+**Frozen expected values (default):**
+- PoB2 is run **once, by hand**, on the reference builds, with our standard
+  configs. A small harness in `tools/answer-key/`, run with LuaJIT through
+  mise, is used only when you choose to.
+- It writes `fixtures/answer-key/<pob-tag>/<build>.json` with these values,
+  which are committed:
+  - hit DPS, DoT DPS per type, triggered-skill DPS and trigger rate;
+  - max hit per damage type;
+  - resistances and life/ES.
+- `cargo test` compares our engine with those files. Tolerance is 2% (config).
+  A miss fails the test and names the stat groups that differ.
+- **Neither the tool nor CI installs or runs PoB.** It's refreshed only when
+  you decide to, for example after a patch, and the file records which PoB
+  tag the values came from.
+- Where our engine and PoB disagree and we think PoB is wrong, the expected
+  value can be **overridden with a written reason and a source** (a wiki
+  mechanic page or an in-game measurement). That way the math stays ours,
+  not PoB's.
 
-**Without it (option B):** a small set of in-game measurements, such as
-character-sheet defences and skill tooltip damage, recorded by hand for a few
-builds you play, kept in `fixtures/ingame/`. Fewer checks, and slower to
-catch bugs.
+**In-game measurements (always welcome):** character-sheet defences and skill
+tooltip numbers you record for builds you play, kept in `fixtures/ingame/`.
+They count as stronger evidence than PoB when the two disagree.
 
 ### 6.5 Importing and exporting PoB codes
 
@@ -359,6 +405,41 @@ Build
 - supports are compatible by tag;
 - the build fits the gear profile;
 - coverage is at or above the threshold.
+
+### 6.7 Owning the math (your requirement)
+
+You want to understand and own the math, so the engine is built to be read,
+not just run.
+
+- **`poe2a explain <build> [--number bossing_dps]`** prints the calculation
+  as a tree, step by step. Each step shows:
+  - the formula in plain notation;
+  - every input, with its value and the cited source row;
+  - the result.
+
+  For example:
+
+  ```
+  Bossing DPS (Fireball, pinnacle) = 41,230
+  ├─ hit DPS        = avg hit × casts/s × (1 − enemy fire res after pen) = 28,900
+  │  ├─ avg hit     = (base 112–168 [skills.json Fireball L20]) × (1 + Σincreased 2.41) × Πmore 1.69 …
+  │  └─ …
+  ├─ ignite DPS     = …
+  └─ triggered DPS  = …
+  ```
+- **One file per mechanic** in `crates/engine/src/mechanics/`, for example
+  `ignite.rs` and `trigger_energy.rs`. Each file starts with a doc comment
+  stating:
+  - the rule in words;
+  - its source (a wiki mechanics page, a game-data field, or an in-game
+    measurement);
+  - known uncertainties.
+- **`docs/math/`** collects those notes, one page per mechanic, generated
+  from the doc comments. The rules can be read there without opening the
+  code.
+- **Golden tests per mechanic.** Small hand-computed cases, such as "200
+  base, +50% increased, 20% more → 360", sit next to each formula, so every
+  rule has a worked example.
 
 ## 7. Goal 1 (after MVP): what we can and can't actually know [Skim for now]
 
@@ -442,8 +523,8 @@ known-good builds and move with the patch. The percentile is config.
 | P2 | Not one-shot: resistances | Fire/cold/lightning at cap (75%) after the endgame penalty; chaos ≥ floor | Gate | Cap from data; chaos floor = p25 | Yes |
 | P3 | Not one-shot: max hit | Max hit taken per damage type (phys, fire, cold, lightning, chaos) vs the pinnacle enemy model | Gate | ≥ p25 (worst type) | Yes |
 | P4 | Pool | Life + ES | Gate | ≥ p25 | Yes |
-| P5 | **Kill pinnacle bosses** | Hit DPS vs the pinnacle enemy model (boss resistances, penetration and damage taken) | **Main objective** | Gate at ≥ p25; **maximized** above it | Yes |
-| P6 | Clear T15 maps | Hit DPS vs the T15 enemy model, plus AoE size/radius from skill stats | Gate | ≥ p25 for both | Yes |
+| P5 | **Kill pinnacle bosses** | Combined DPS (hit + DoT + triggered) vs the pinnacle enemy model (boss resistances, penetration and damage taken) | **Main objective** | Gate at ≥ p25; **maximized** above it | Yes |
+| P6 | Clear T15 maps | Combined DPS vs the T15 enemy model, plus AoE size/radius from skill stats | Gate | ≥ p25 for both | Yes |
 | P7 | Not dying slowly: recovery | Life/ES regen, leech and recharge per second vs the pool | Gate | ≥ p25 | Later |
 | P8 | Not locked down: ailments and stun | Freeze/stun/heavy-stun avoidance, ailment threshold | Gate | ≥ p25 | Later |
 | P9 | Mobility and feel | **Not measurable.** Listed in "what this can't know" | — | — | Never |
@@ -558,8 +639,9 @@ allowed**:
 - Sheet DPS doesn't capture feel, clear speed, uptime or bugs.
 - "Handles T15 and bosses" means it is **at least as good as the weaker end
   of known-good builds, on paper**. It is not a guarantee.
-- Archetypes the engine doesn't support yet (damage over time, minions,
-  triggers) get "can't evaluate yet" in the MVP.
+- Archetypes the engine doesn't support yet (minions, totems) get "can't
+  evaluate yet" in the MVP.
+- DoT and trigger numbers are steady-state; ramp-up isn't modelled.
 - Pairs with no similar reference build start from a weaker chassis and may
   fail. The report says so.
 - Trees built from scratch, with no chassis, are not in the MVP.
@@ -583,7 +665,7 @@ Each entry has:
   code and the link, not the guide text.
 - You review them in the PR.
 - MVP: at least 15 endgame builds **in archetypes the engine supports** (hit
-  attacks and spells), spread across defence styles, plus at least 5 held-out
+  attacks and spells, DoT and ailment builds, trigger builds), spread across defence styles, plus at least 5 held-out
   eval builds.
 
 **Tests:**
@@ -610,8 +692,8 @@ Each entry has:
   - Model `claude-opus-5-5` with adaptive thinking.
   - Server-side refusal fallbacks enabled.
   - The LLM sits behind a trait, so tests use a stub.
-- **Dev/CI only:** LuaJIT (via mise) + a pinned PoB2 checkout for the answer
-  key, run as a separate CI job.
+- **Manual, optional:** LuaJIT (via mise) + a pinned PoB2 checkout, used only
+  when you refresh the frozen expected values (§6.4). Not in CI.
 
 ```
 poe2-advisor/
@@ -626,7 +708,7 @@ poe2-advisor/
     cli/       poe2a binary
   ref/builds/*.yaml   eval/builds/*.yaml   eval/backtest/<league>.yaml
   fixtures/           (small committed data slices, in-game measurements)
-  tools/oracle/       (PoB2 headless harness: Lua bridge + compare script; CI only)
+  tools/answer-key/   (PoB2 headless harness: Lua bridge; run by hand to refresh fixtures/answer-key/)
   vendor/pob/<tag>/   (gitignored)
   data/               (gitignored)
   docs/superpowers/{specs,plans}/
@@ -638,22 +720,25 @@ poe2-advisor/
 |---|---|---|
 | M0 | Cargo workspace, mise (rust), CI (fmt, clippy, test) | CI passes |
 | M1 | Sources + snapshot: RePoE at a version, GGG tree, wiki `items` drop fields | `poe2a snapshot build 1.0.1.2.2` is deterministic; fixtures tests |
-| M2 | Build schema + PoB code import/export + reverse `stat_translations`; reference set v1 (≥15) + eval v1 (≥5) | All builds import; per-build list of unmatched lines |
-| M3 | **Answer-key harness** (if approved): PoB2 headless dumps numbers for reference builds | Answer-key JSON committed per PoB tag |
-| M4 | **Engine, part 1: P1 + P2 + P4** (attributes, mana, spirit, resistances, life/ES) + coverage | Within 2% of the answer key on all reference builds for these |
-| M5 | **Engine, part 2: P5 + P6 + P3** (hit DPS vs pinnacle/T15 enemy models, max hit) | Within 2% on supported reference builds |
-| M6 | Gear profile + thresholds (p25) + unique-price spike | Calibration test passes |
-| M7 | **Goal 3:** `poe2a suggest --asc X --skill Y` (chassis → re-gear → optimize → evaluate → LLM report + cite check) | ≥4/5 held-out eval pairs pass; honest failures; checker green |
-| M8+ | One problem at a time: P7 recovery, P8 ailments/stun, damage over time, minions, triggers. Then goal 1 (notes parser, data diff, starters, backtest) | Each step has its own answer-key tolerance and PR |
+| M2 | Build schema + PoB code import/export + reverse `stat_translations`; reference set v1 (≥15, covering hit, DoT and trigger builds) + eval v1 (≥5) | All builds import; per-build list of unmatched lines |
+| M3 | **Frozen expected values:** a manual answer-key harness and committed `fixtures/answer-key/` | Expected-value JSON for every reference build; the harness isn't in CI |
+| M4 | **Engine 1, "runs at all" + defences:** P1, P2, P4 (attributes, mana, spirit, resistances, life/ES) + coverage + `explain` skeleton | Within 2% on all reference builds |
+| M5 | **Engine 2, hits:** hit DPS vs the pinnacle and T15 enemy models, plus P3 max hit | Within 2% on hit builds; `explain` shows the hit tree |
+| M6 | **Engine 3, damage over time:** ignite, poison, bleed, DoT skills; stacking and duration | Within 2% on DoT builds; one golden test per mechanic |
+| M7 | **Engine 4, triggers:** energy, cooldowns, trigger rate from the engine's own event rates; combined DPS | Within 2% on trigger builds |
+| M8 | Gear profile + thresholds (p25) + unique-price spike | Calibration test passes |
+| M9 | **Goal 3:** `poe2a suggest --asc X --skill Y` (chassis → re-gear → optimize → evaluate → LLM report + cite check) | ≥4/5 held-out eval pairs pass; honest failures; checker green |
+| M10+ | One problem at a time: P7 recovery, P8 ailments/stun, minions, totems. Then goal 1 (notes parser, data diff, starters, backtest) | Each has its own expected values and PR |
 
-**MVP = M0–M7.** The engine milestones (M4, M5) are the bulk of the work.
-They are split so that each PR adds one problem and is checked against the
-answer key.
+**MVP = M0–M9.** The engine milestones (M4–M7) are the bulk of the work.
+Each adds one area, comes with its own `docs/math/` pages, and is checked
+against the frozen expected values.
 
 ## 12. Open questions (for you) [Decide]
 
-1. **PoB as a test-only answer key (§6.4)?** *Default: yes.* PoB would run in
-   CI only, never in the tool. Without it we fall back to in-game numbers you
+1. **PoB numbers frozen once as expected values (§6.4)?** *Default: yes.*
+   PoB is run by hand, never by the tool or CI. Where we think PoB is wrong,
+   a sourced override wins. Without it, we fall back to in-game numbers you
    record by hand.
 2. **Is "modest gear" what you mean by not too expensive? (§8.2)** *Default:
    at most the 3rd-best mod tier, at most 2 non-chase uniques, all config.*
@@ -677,8 +762,13 @@ answer key.
   how stats interact or special rules that only exist in code. Mitigation:
   the answer key catches differences; each rule we discover is written down
   in `engine/` with a cite (wiki mechanic page or PoB source line, MIT).
-- **Answer-key fragility** (LuaJIT, PoB lagging behind patches). This only
-  affects CI. Pin the PoB tag and record which tag the answer key came from.
+- **Answer-key staleness** (PoB lagging behind patches, or PoB being wrong).
+  The values are frozen, so nothing breaks; they can go out of date. Record
+  the PoB tag, refresh after patches, and use sourced overrides when PoB is
+  wrong.
+- **DoT and trigger complexity** (stacking rules, energy, cooldown
+  interactions). One mechanic per file, with its source and golden tests;
+  hand-checked examples for each; ramp-up excluded and stated.
 - **Reverse stat-translation mismatches** on PoB item text. Unmatched lines
   are listed and lower coverage.
 - **Bar calibration** with too few builds or one archetype. Use at least 15
