@@ -39,7 +39,7 @@ pub enum OpError {
 }
 
 /// The operations surface shared by the CLI, MCP server and agents.
-pub trait Ops {
+pub trait Ops: Send + Sync {
     fn status(&self) -> OpResult<Status>;
     fn query(&self, query: &Query) -> OpResult<QueryResult>;
     fn import(&self, pob_code: &str) -> OpResult<Imported>;
