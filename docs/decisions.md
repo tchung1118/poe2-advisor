@@ -1,5 +1,6 @@
 # Decisions
 
+> Budget: 8 KB
 > Read only when you're questioning a decision. Format: what, then why.
 > Don't edit old entries. Add a new one that replaces it.
 

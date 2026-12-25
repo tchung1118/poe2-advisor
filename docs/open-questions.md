@@ -1,5 +1,6 @@
 # Open questions
 
+> Budget: 4 KB
 > Each has a default. Work proceeds on the default until the owner answers.
 > When one is answered, move it to [decisions.md](decisions.md).
 

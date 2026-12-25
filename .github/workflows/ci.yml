@@ -16,3 +16,7 @@ jobs:
         run: |
           scripts/bootstrap
           scripts/bootstrap
+      - name: Docs checks
+        run: |
+          sh scripts/tests/check-docs.test.sh
+          scripts/check-docs .
