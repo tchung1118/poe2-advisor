@@ -27,6 +27,7 @@ pub struct WithEvidence<T> {
 pub type OpResult<T> = Result<WithEvidence<T>, OpError>;
 
 #[derive(thiserror::Error, Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
+#[serde(rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum OpError {
     #[error("not found: {0}")]
@@ -93,6 +94,11 @@ mod tests {
     #[test]
     fn op_error_roundtrip() {
         let errs = [
+            OpError::CantEvaluate(Coverage {
+                ratio: 0.5,
+                unsupported: vec![],
+                verdict: crate::eval::Verdict::CantEvaluate,
+            }),
             OpError::NotFound("gem".into()),
             OpError::Invalid("bad".into()),
             OpError::Unavailable("pob".into()),
@@ -101,5 +107,14 @@ mod tests {
             let s = serde_json::to_string(&e).unwrap();
             assert_eq!(serde_json::from_str::<OpError>(&s).unwrap(), e);
         }
+        let s = serde_json::to_string(&OpError::NotFound("x".into())).unwrap();
+        assert_eq!(s, r#"{"not_found":"x"}"#);
+        let s = serde_json::to_string(&OpError::CantEvaluate(Coverage {
+            ratio: 0.0,
+            unsupported: vec![],
+            verdict: crate::eval::Verdict::CantEvaluate,
+        }))
+        .unwrap();
+        assert!(s.starts_with(r#"{"cant_evaluate":"#), "{s}");
     }
 }
