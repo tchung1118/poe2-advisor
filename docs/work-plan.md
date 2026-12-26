@@ -66,7 +66,9 @@ earliest start and the strongest agents.
 ## Rules
 
 1. **Path ownership:** each brief lists its paths. Touching others' paths
-   needs their go-ahead.
+   needs their go-ahead. A stream may append its own `mod` lines to its
+   crate's `lib.rs`/`mod.rs` and its own dependencies to its crate's
+   `Cargo.toml` (append-only); that is not a violation.
 2. **Contract changes:** their own PR, touching only `types` and `schemas/` (plus mechanical compile fix-ups
    elsewhere).
    Additive changes merge fast; breaking ones need the affected streams to

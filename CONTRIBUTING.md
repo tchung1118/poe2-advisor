@@ -27,7 +27,10 @@ How to land work in poe2-advisor. The hard rules, setup and checks are in
 Edit only the paths your brief's **Owns** lists
 ([layout](docs/stack-and-layout.md#layout-owner-in-brackets)). To change
 another stream's paths, get their go-ahead in the PR. After W0, don't edit
-the root `Cargo.toml` except to add your own dependencies.
+the root `Cargo.toml` except to add your own dependencies. A stream may
+append its own `mod` lines to its crate's `lib.rs`/`mod.rs` and its own
+dependencies to its crate's `Cargo.toml` (append-only); that is not a
+path-ownership violation.
 
 ## Contract changes
 
