@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+
+mise trust --yes
+mise install
+cargo build --release
+
+mkdir -p "${POE2A_DATA:-$HOME/.local/share/poe2a}"
+
+if ls snapshots/*.json.zst >/dev/null 2>&1; then
+    echo "bootstrap: snapshot present, skipping fetch"
+elif target/release/poe2a snapshot --help >/dev/null 2>&1; then
+    target/release/poe2a snapshot fetch
+else
+    echo "bootstrap: snapshot fetch not available yet (stream A), skipping"
+fi
