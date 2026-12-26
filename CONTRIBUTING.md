@@ -32,7 +32,9 @@ the root `Cargo.toml` except to add your own dependencies.
 ## Contract changes
 
 A change to `crates/types` or `schemas/` is its own PR and touches only
-those paths. Say in the PR who is affected.
+those paths, plus purely mechanical compile fix-ups elsewhere (e.g. adding
+a new field to struct literals in tests); nothing else outside them. Say in
+the PR who is affected.
 
 - **Additive** (new optional field, new type): merges fast.
 - **Breaking** (rename, remove, change meaning): the affected streams must

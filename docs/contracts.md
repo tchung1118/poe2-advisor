@@ -6,7 +6,9 @@
 
 ## Rules
 
-- Changes go in their own PR, touching only `crates/types` and `schemas/`.
+- Changes go in their own PR, touching only `crates/types` and `schemas/`,
+  plus purely mechanical compile fix-ups in other crates (e.g. adding the new
+  field to struct literals in tests); nothing else.
   - **Additive** changes (new optional fields, new variants of a
     `#[non_exhaustive]` enum) merge quickly. Non-exhaustive (growth sets):
     SourceKind, PassiveKind, ModGen, GemKind, QueryKind, OpError, ConfigRef,
