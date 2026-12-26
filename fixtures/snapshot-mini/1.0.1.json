@@ -1,0 +1,531 @@
+{
+  "schema_version": 1,
+  "game_version": "1.0.1",
+  "built_from": [
+    {
+      "kind": "fixture",
+      "repo_or_url": "synthetic",
+      "ref": "fixture-1.0.0",
+      "path": "gems.json",
+      "key": "fx_spell",
+      "fetched_at": null
+    },
+    {
+      "kind": "fixture",
+      "repo_or_url": "synthetic",
+      "ref": "fixture-1.0.0",
+      "path": "gems.json",
+      "key": "fx_support",
+      "fetched_at": null
+    },
+    {
+      "kind": "fixture",
+      "repo_or_url": "synthetic",
+      "ref": "fixture-1.0.0",
+      "path": "gems.json",
+      "key": "fx_meta",
+      "fetched_at": null
+    },
+    {
+      "kind": "fixture",
+      "repo_or_url": "synthetic",
+      "ref": "fixture-1.0.0",
+      "path": "skills.json",
+      "key": "fx_spell",
+      "fetched_at": null
+    },
+    {
+      "kind": "fixture",
+      "repo_or_url": "synthetic",
+      "ref": "fixture-1.0.0",
+      "path": "mods.json",
+      "key": "fx_prefix",
+      "fetched_at": null
+    },
+    {
+      "kind": "fixture",
+      "repo_or_url": "synthetic",
+      "ref": "fixture-1.0.0",
+      "path": "mods.json",
+      "key": "fx_suffix",
+      "fetched_at": null
+    },
+    {
+      "kind": "fixture",
+      "repo_or_url": "synthetic",
+      "ref": "fixture-1.0.0",
+      "path": "mods.json",
+      "key": "fx_implicit",
+      "fetched_at": null
+    },
+    {
+      "kind": "fixture",
+      "repo_or_url": "synthetic",
+      "ref": "fixture-1.0.0",
+      "path": "mods.json",
+      "key": "fx_unique_mod",
+      "fetched_at": null
+    },
+    {
+      "kind": "fixture",
+      "repo_or_url": "synthetic",
+      "ref": "fixture-1.0.0",
+      "path": "tree.json",
+      "key": "1001",
+      "fetched_at": null
+    },
+    {
+      "kind": "fixture",
+      "repo_or_url": "synthetic",
+      "ref": "fixture-1.0.0",
+      "path": "tree.json",
+      "key": "1002",
+      "fetched_at": null
+    },
+    {
+      "kind": "fixture",
+      "repo_or_url": "synthetic",
+      "ref": "fixture-1.0.0",
+      "path": "tree.json",
+      "key": "1003",
+      "fetched_at": null
+    },
+    {
+      "kind": "fixture",
+      "repo_or_url": "synthetic",
+      "ref": "fixture-1.0.0",
+      "path": "tree.json",
+      "key": "1004",
+      "fetched_at": null
+    },
+    {
+      "kind": "fixture",
+      "repo_or_url": "synthetic",
+      "ref": "fixture-1.0.0",
+      "path": "tree.json",
+      "key": "1005",
+      "fetched_at": null
+    },
+    {
+      "kind": "fixture",
+      "repo_or_url": "synthetic",
+      "ref": "fixture-1.0.0",
+      "path": "tree.json",
+      "key": "1006",
+      "fetched_at": null
+    },
+    {
+      "kind": "fixture",
+      "repo_or_url": "synthetic",
+      "ref": "fixture-1.0.0",
+      "path": "uniques.json",
+      "key": "fx_unique",
+      "fetched_at": null
+    },
+    {
+      "kind": "fixture",
+      "repo_or_url": "synthetic",
+      "ref": "fixture-1.0.0",
+      "path": "bases.json",
+      "key": "fx_base",
+      "fetched_at": null
+    },
+    {
+      "kind": "fixture",
+      "repo_or_url": "synthetic",
+      "ref": "fixture-1.0.0",
+      "path": "classes.json",
+      "key": "fx_class",
+      "fetched_at": null
+    },
+    {
+      "kind": "fixture",
+      "repo_or_url": "synthetic",
+      "ref": "fixture-1.0.0",
+      "path": "budget.json",
+      "key": "point_budget",
+      "fetched_at": null
+    }
+  ],
+  "gems": {
+    "fx_meta": {
+      "id": "fx_meta",
+      "name": "Fx Meta",
+      "tags": [
+        "meta"
+      ],
+      "kind": "meta",
+      "levels": [
+        {
+          "level": 1,
+          "stats": {
+            "fx_trigger_energy": 100.0
+          },
+          "cost": {
+            "spirit": 30.0
+          }
+        }
+      ],
+      "cite": "fixture@fixture-1.0.0:gems.json#fx_meta"
+    },
+    "fx_spell": {
+      "id": "fx_spell",
+      "name": "Fx Spell",
+      "tags": [
+        "spell",
+        "fx_fire"
+      ],
+      "kind": "active",
+      "levels": [
+        {
+          "level": 1,
+          "stats": {
+            "fx_base_damage": 125.0,
+            "fx_crit_chance": 5.0
+          },
+          "cost": {
+            "mana": 10.0
+          }
+        },
+        {
+          "level": 2,
+          "stats": {
+            "fx_base_damage": 140.0,
+            "fx_crit_chance": 5.0
+          },
+          "cost": {
+            "mana": 11.0
+          }
+        }
+      ],
+      "cite": "fixture@fixture-1.0.0:gems.json#fx_spell"
+    },
+    "fx_support": {
+      "id": "fx_support",
+      "name": "Fx Support",
+      "tags": [
+        "support"
+      ],
+      "kind": "support",
+      "levels": [
+        {
+          "level": 1,
+          "stats": {
+            "fx_more_damage_pct": 20.0
+          },
+          "cost": {
+            "mana_multiplier_pct": 130.0
+          }
+        }
+      ],
+      "cite": "fixture@fixture-1.0.0:gems.json#fx_support"
+    }
+  },
+  "skills": {
+    "fx_spell": {
+      "id": "fx_spell",
+      "types": [
+        "spell",
+        "fx_hit"
+      ],
+      "cast_time_ms": 800,
+      "levels": [
+        {
+          "level": 1,
+          "stats": {
+            "fx_effectiveness_pct": 100.0
+          }
+        },
+        {
+          "level": 2,
+          "stats": {
+            "fx_effectiveness_pct": 105.0
+          }
+        }
+      ],
+      "cite": "fixture@fixture-1.0.0:skills.json#fx_spell"
+    }
+  },
+  "mods": {
+    "fx_implicit": {
+      "id": "fx_implicit",
+      "group": "fx_group_implicit",
+      "domain": "item",
+      "gen": "implicit",
+      "tier": null,
+      "ilvl": 1,
+      "stats": [
+        {
+          "stat_id": "fx_spirit",
+          "min": 10.0,
+          "max": 10.0
+        }
+      ],
+      "cite": "fixture@fixture-1.0.0:mods.json#fx_implicit"
+    },
+    "fx_prefix": {
+      "id": "fx_prefix",
+      "group": "fx_group_life",
+      "domain": "item",
+      "gen": "prefix",
+      "tier": 1,
+      "ilvl": 1,
+      "stats": [
+        {
+          "stat_id": "fx_life",
+          "min": 40.0,
+          "max": 50.0
+        }
+      ],
+      "cite": "fixture@fixture-1.0.0:mods.json#fx_prefix"
+    },
+    "fx_suffix": {
+      "id": "fx_suffix",
+      "group": "fx_group_res",
+      "domain": "item",
+      "gen": "suffix",
+      "tier": 1,
+      "ilvl": 1,
+      "stats": [
+        {
+          "stat_id": "fx_fire_res_pct",
+          "min": 20.0,
+          "max": 25.0
+        }
+      ],
+      "cite": "fixture@fixture-1.0.0:mods.json#fx_suffix"
+    },
+    "fx_unique_mod": {
+      "id": "fx_unique_mod",
+      "group": "fx_group_unique",
+      "domain": "item",
+      "gen": "unique",
+      "tier": null,
+      "ilvl": 1,
+      "stats": [
+        {
+          "stat_id": "fx_spell_damage_pct",
+          "min": 30.0,
+          "max": 40.0
+        }
+      ],
+      "cite": "fixture@fixture-1.0.0:mods.json#fx_unique_mod"
+    }
+  },
+  "passives": {
+    "1001": {
+      "hash": 1001,
+      "name": "Fx Ascendancy Start",
+      "kind": "ascendancy_start",
+      "stats": {},
+      "edges": [
+        1002
+      ],
+      "ascendancy": "fx_ascendancy",
+      "cite": "fixture@fixture-1.0.0:tree.json#1001"
+    },
+    "1002": {
+      "hash": 1002,
+      "name": "Fx Small",
+      "kind": "normal",
+      "stats": {
+        "fx_life": 10.0
+      },
+      "edges": [
+        1001,
+        1003
+      ],
+      "ascendancy": null,
+      "cite": "fixture@fixture-1.0.0:tree.json#1002"
+    },
+    "1003": {
+      "hash": 1003,
+      "name": "Fx Notable",
+      "kind": "notable",
+      "stats": {
+        "fx_spell_damage_pct": 15.0
+      },
+      "edges": [
+        1002,
+        1004
+      ],
+      "ascendancy": null,
+      "cite": "fixture@fixture-1.0.0:tree.json#1003"
+    },
+    "1004": {
+      "hash": 1004,
+      "name": "Fx Small Two",
+      "kind": "normal",
+      "stats": {
+        "fx_mana": 8.0
+      },
+      "edges": [
+        1003,
+        1005,
+        1006
+      ],
+      "ascendancy": null,
+      "cite": "fixture@fixture-1.0.0:tree.json#1004"
+    },
+    "1005": {
+      "hash": 1005,
+      "name": "Fx Keystone",
+      "kind": "keystone",
+      "stats": {
+        "fx_keystone_flag": 1.0
+      },
+      "edges": [
+        1004
+      ],
+      "ascendancy": null,
+      "cite": "fixture@fixture-1.0.0:tree.json#1005"
+    },
+    "1006": {
+      "hash": 1006,
+      "name": "Fx Small Three",
+      "kind": "normal",
+      "stats": {
+        "fx_energy_shield": 12.0
+      },
+      "edges": [
+        1004
+      ],
+      "ascendancy": null,
+      "cite": "fixture@fixture-1.0.0:tree.json#1006"
+    }
+  },
+  "uniques": {
+    "fx_unique": {
+      "id": "fx_unique",
+      "name": "Fx Unique Ring",
+      "base": "fx_base",
+      "stats": {
+        "fx_spell_damage_pct": 35.0
+      },
+      "drop": {
+        "monsters": [
+          "fx_boss"
+        ],
+        "areas": [
+          "fx_area"
+        ],
+        "restricted": true
+      },
+      "cite": "fixture@fixture-1.0.0:uniques.json#fx_unique"
+    }
+  },
+  "bases": {
+    "fx_base": {
+      "id": "fx_base",
+      "class": "fx_ring",
+      "implicit_stats": {
+        "fx_spirit": 10.0
+      },
+      "requirements": {
+        "level": 1,
+        "str": 0,
+        "dex": 0,
+        "int": 0
+      },
+      "cite": "fixture@fixture-1.0.0:bases.json#fx_base"
+    }
+  },
+  "classes": {
+    "fx_class": {
+      "id": "fx_class",
+      "name": "Fx Class",
+      "start_node": 1001,
+      "ascendancies": [
+        "fx_ascendancy"
+      ],
+      "cite": "fixture@fixture-1.0.0:classes.json#fx_class"
+    }
+  },
+  "point_budget": {
+    "level": 90,
+    "passive_points": 100,
+    "ascendancy_points": 8,
+    "weapon_set_points": 24,
+    "cite": "fixture@fixture-1.0.0:budget.json#point_budget"
+  },
+  "stat_translations": [
+    {
+      "ids": [
+        "fx_life"
+      ],
+      "hidden": false,
+      "source_file": "fx_stat_descriptions.json",
+      "lines": [
+        {
+          "conditions": [
+            {
+              "min": 1.0,
+              "max": null,
+              "negated": false
+            }
+          ],
+          "formats": [
+            "+#"
+          ],
+          "index_handlers": [
+            []
+          ],
+          "text": "{0} to fx life",
+          "reminder_text": null,
+          "is_markup": false
+        }
+      ]
+    },
+    {
+      "ids": [
+        "fx_min_damage",
+        "fx_max_damage"
+      ],
+      "hidden": false,
+      "source_file": "fx_stat_descriptions.json",
+      "lines": [
+        {
+          "conditions": [
+            {
+              "min": null,
+              "max": null,
+              "negated": false
+            },
+            {
+              "min": null,
+              "max": null,
+              "negated": false
+            }
+          ],
+          "formats": [
+            "#",
+            "#"
+          ],
+          "index_handlers": [
+            [],
+            []
+          ],
+          "text": "Adds {0} to {1} fx damage",
+          "reminder_text": null,
+          "is_markup": false
+        }
+      ]
+    }
+  ],
+  "monsters": {
+    "82": {
+      "life": 1000.0,
+      "armour": 500.0,
+      "evasion": 400.0,
+      "accuracy": 300.0,
+      "physical_damage": 50.0
+    },
+    "83": {
+      "life": 1100.0,
+      "armour": 520.0,
+      "evasion": 420.0,
+      "accuracy": 310.0,
+      "physical_damage": 55.0
+    }
+  }
+}
