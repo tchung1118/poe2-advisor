@@ -84,9 +84,13 @@ pub struct SupportRef {
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
 #[serde(tag = "rarity", rename_all = "snake_case", deny_unknown_fields)]
+#[non_exhaustive]
 pub enum ItemSpec {
     Unique {
         unique_id: String,
+        /// The item's actual rolled values by stat id (each within the unique's min..max).
+        #[serde(default)]
+        rolls: BTreeMap<String, f64>,
         core: Option<CoreReason>,
     },
     Rare {
@@ -104,6 +108,7 @@ pub struct CoreReason {
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum CoreTest {
     GrantsMechanism,
     RemovalBreaks,
@@ -121,6 +126,7 @@ pub struct ItemMod {
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ConfigRef {
     #[serde(rename = "standard:pinnacle")]
     StandardPinnacle,
@@ -160,9 +166,20 @@ mod tests {
             i,
             ItemSpec::Unique {
                 unique_id: "x".into(),
-                core: None
+                core: None,
+                rolls: BTreeMap::new()
             }
         );
+    }
+
+    #[test]
+    fn item_spec_rejects_unknown_field_and_rarity() {
+        let bad_field = r#"{"rarity":"unique","unique_id":"x","core":null,"extra":1}"#;
+        assert!(serde_json::from_str::<ItemSpec>(bad_field).is_err());
+        let bad_rare = r#"{"rarity":"rare","base_id":"b","mods":[],"extra":1}"#;
+        assert!(serde_json::from_str::<ItemSpec>(bad_rare).is_err());
+        let bad_rarity = r#"{"rarity":"magic","base_id":"b","mods":[]}"#;
+        assert!(serde_json::from_str::<ItemSpec>(bad_rarity).is_err());
     }
 
     #[test]
@@ -197,6 +214,7 @@ mod tests {
         };
         let uniq = ItemSpec::Unique {
             unique_id: "u1".into(),
+            rolls: [("life".to_string(), 1.5)].into(),
             core: Some(CoreReason {
                 reason: "grants mechanism".into(),
                 test: CoreTest::GrantsMechanism,

@@ -48,6 +48,7 @@ pub struct Override {
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum Archetype {
     HitAttack,
     HitSpell,
@@ -57,6 +58,7 @@ pub enum Archetype {
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum DefenceStyle {
     LifeArmour,
     EsEvasion,

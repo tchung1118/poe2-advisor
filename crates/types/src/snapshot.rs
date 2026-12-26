@@ -37,6 +37,7 @@ impl Versioned for Snapshot {
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum GemKind {
     Active,
     Support,
@@ -81,6 +82,7 @@ pub struct SkillLevel {
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum ModGen {
     Prefix,
     Suffix,
@@ -112,11 +114,13 @@ pub struct ModStat {
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum PassiveKind {
     Normal,
     Notable,
     Keystone,
     JewelSocket,
+    ClassStart,
     AscendancyStart,
     Attribute,
 }
@@ -139,7 +143,7 @@ pub struct Unique {
     pub id: String,
     pub name: String,
     pub base: String,
-    pub stats: Stats,
+    pub stats: Vec<ModStat>,
     pub drop: DropInfo,
     pub cite: CiteId,
 }
@@ -158,6 +162,8 @@ pub struct Base {
     pub id: String,
     pub class: String,
     pub implicit_stats: Stats,
+    /// Base properties from RePoE base_items: attack time, damage, crit, armour/evasion/ES.
+    pub properties: Stats,
     pub requirements: Requirements,
     pub cite: CiteId,
 }
@@ -222,6 +228,7 @@ pub struct StatCondition {
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum StatFormat {
     #[serde(rename = "#")]
     Hash,
@@ -267,10 +274,10 @@ mod tests {
     "stats": {"life": 5.0}, "edges": [1, 2], "ascendancy": null,
     "cite": "ggg_tree@v1:tree.json#4294967295"}},
   "uniques": {"Zalatl": {"id": "Zalatl", "name": "Zalatl", "base": "Ring",
-    "stats": {"life": 1.0},
+    "stats": [{"stat_id": "life", "min": 1.0, "max": 2.0}],
     "drop": {"monsters": ["Boss"], "areas": ["Act1"], "restricted": false},
     "cite": "repoe@abc123:uniques.json#Zalatl"}},
-  "bases": {"Ring": {"id": "Ring", "class": "ring", "implicit_stats": {"life": 2.0},
+  "bases": {"Ring": {"id": "Ring", "class": "ring", "implicit_stats": {"life": 2.0}, "properties": {"attack_time": 1.2},
     "requirements": {"level": 1, "str": 0, "dex": 0, "int": 0},
     "cite": "repoe@abc123:bases.json#Ring"}},
   "classes": {"Witch": {"id": "Witch", "name": "Witch", "start_node": 4294967294,
@@ -293,7 +300,7 @@ mod tests {
     #[test]
     fn snapshot_roundtrip() {
         let a = load();
-        let out = to_canonical_json(&a);
+        let out = to_canonical_json(&a).unwrap();
         let b: Snapshot = load_json(out.as_bytes()).unwrap();
         assert_eq!(a, b);
         assert_eq!(a.schema_version(), 1);
@@ -302,7 +309,7 @@ mod tests {
     #[test]
     fn float_exact() {
         let a = load();
-        let b: Snapshot = load_json(to_canonical_json(&a).as_bytes()).unwrap();
+        let b: Snapshot = load_json(to_canonical_json(&a).unwrap().as_bytes()).unwrap();
         assert!(b.monsters[&1].physical_damage == 9.15999984741211);
     }
 
@@ -328,7 +335,7 @@ mod tests {
             line.index_handlers,
             [vec!["divide_by_one_hundred".to_string()], vec![]]
         );
-        let back: StatTranslation = serde_json::from_str(&to_canonical_json(&t)).unwrap();
+        let back: StatTranslation = serde_json::from_str(&to_canonical_json(&t).unwrap()).unwrap();
         assert_eq!(t, back);
         let plus: StatFormat = serde_json::from_str(r#""+#""#).unwrap();
         assert_eq!(plus, StatFormat::PlusHash);
@@ -337,8 +344,8 @@ mod tests {
     #[test]
     fn deterministic_bytes() {
         let a = load();
-        let s1 = to_canonical_json(&a);
-        assert_eq!(s1, to_canonical_json(&a));
+        let s1 = to_canonical_json(&a).unwrap();
+        assert_eq!(s1, to_canonical_json(&a).unwrap());
 
         // Check the raw text: parsing into serde_json::Value would re-sort keys and hide regressions.
         let at = |from: usize, needle: &str| {

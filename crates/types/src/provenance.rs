@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
     Serialize, Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash,
 )]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum SourceKind {
     Repoe,
     GggTree,
@@ -139,6 +140,28 @@ mod tests {
             serde_json::to_string(&SourceKind::AnswerKey).unwrap(),
             "\"answer_key\""
         );
+    }
+
+    #[test]
+    fn source_kind_serde_matches_as_str() {
+        use SourceKind::*;
+        for k in [
+            Repoe, GggTree, Wiki, Notes, Economy, Ladder, Ingame, AnswerKey, Fixture,
+        ] {
+            assert_eq!(
+                serde_json::to_string(&k).unwrap(),
+                format!("\"{}\"", k.as_str())
+            );
+        }
+    }
+
+    #[test]
+    fn cite_id_serde_roundtrip_escaped_and_unicode() {
+        let id = CiteId::from_source(&src("a:b#c@d%e Ü \"q\""));
+        let json = serde_json::to_string(&id).unwrap();
+        let back: CiteId = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, id);
+        assert!(back.as_str().contains("a%3Ab%23c%40d%25e Ü"), "{back}");
     }
 
     #[test]

@@ -20,15 +20,19 @@ pub enum LoadError {
     MissingSchemaVersion,
     #[error("unsupported schema_version {found} (this build supports {supported})")]
     UnsupportedSchemaVersion { found: u32, supported: u32 },
+    #[error("non-finite number at {path}")]
+    NonFinite { path: String },
 }
 
 fn check_version(found: Option<u64>, present: bool) -> Result<(), LoadError> {
     if !present {
         return Err(LoadError::MissingSchemaVersion);
     }
-    let found = found
-        .and_then(|v| u32::try_from(v).ok())
-        .ok_or_else(|| LoadError::Parse("schema_version must be a non-negative integer".into()))?;
+    let found = found.and_then(|v| u32::try_from(v).ok()).ok_or_else(|| {
+        LoadError::Parse(format!(
+            "schema_version must be an integer in u32 range (this build supports {SCHEMA_VERSION})"
+        ))
+    })?;
     if found != SCHEMA_VERSION {
         return Err(LoadError::UnsupportedSchemaVersion {
             found,
@@ -63,11 +67,15 @@ pub fn load_toml<T: DeserializeOwned + Versioned>(text: &str) -> Result<T, LoadE
         .map_err(|e: toml::de::Error| LoadError::Parse(e.to_string()))
 }
 
-/// Pretty-printed JSON with a trailing newline, for stable committed output.
-pub fn to_canonical_json<T: Serialize>(v: &T) -> String {
-    let mut s = serde_json::to_string_pretty(v).expect("contract types serialize to JSON");
+/// Pretty-printed JSON with a trailing newline, for stable committed output. Fails on NaN or
+/// infinite numbers (all contract numbers are finite) instead of writing `null`.
+pub fn to_canonical_json<T: Serialize>(v: &T) -> Result<String, LoadError> {
+    if let Some(path) = crate::finite::first_non_finite(v).map_err(LoadError::Parse)? {
+        return Err(LoadError::NonFinite { path });
+    }
+    let mut s = serde_json::to_string_pretty(v).map_err(|e| LoadError::Parse(e.to_string()))?;
     s.push('\n');
-    s
+    Ok(s)
 }
 
 #[cfg(test)]
@@ -120,6 +128,21 @@ mod tests {
     }
 
     #[test]
+    fn rejects_out_of_range_or_non_integer_version() {
+        for doc in [
+            r#"{"schema_version":5000000000,"x":1}"#,
+            r#"{"schema_version":1.5,"x":1}"#,
+        ] {
+            let err = load_json::<Probe>(doc.as_bytes()).unwrap_err();
+            assert_eq!(
+                err.to_string(),
+                "parse error: schema_version must be an integer in u32 range (this build supports 1)",
+                "{doc}"
+            );
+        }
+    }
+
+    #[test]
     fn rejects_missing_version() {
         let err = load_json::<Probe>(br#"{"x":1}"#).unwrap_err();
         assert!(matches!(err, LoadError::MissingSchemaVersion));
@@ -158,14 +181,54 @@ mod tests {
         assert!(matches!(err, LoadError::Parse(_)));
     }
 
+    #[derive(Serialize)]
+    struct Inner {
+        value: f64,
+    }
+
+    #[derive(Serialize)]
+    struct Outer {
+        problems: std::collections::BTreeMap<String, Inner>,
+        list: Vec<f64>,
+    }
+
+    #[test]
+    fn canonical_rejects_non_finite() {
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let v = Outer {
+                problems: [
+                    ("P1".to_string(), Inner { value: 1.0 }),
+                    ("P3".to_string(), Inner { value: bad }),
+                ]
+                .into(),
+                list: vec![],
+            };
+            let err = to_canonical_json(&v).unwrap_err();
+            assert!(
+                matches!(&err, LoadError::NonFinite { path } if path == "problems.P3.value"),
+                "{err:?}"
+            );
+        }
+        let v = Outer {
+            problems: Default::default(),
+            list: vec![1.0, f64::NAN],
+        };
+        let err = to_canonical_json(&v).unwrap_err();
+        assert!(
+            matches!(&err, LoadError::NonFinite { path } if path == "list[1]"),
+            "{err:?}"
+        );
+        assert!(to_canonical_json(&Inner { value: f64::MAX }).is_ok());
+    }
+
     #[test]
     fn canonical_is_stable() {
         let p = Probe {
             schema_version: 1,
             x: 2.5,
         };
-        let a = to_canonical_json(&p);
-        let b = to_canonical_json(&p);
+        let a = to_canonical_json(&p).unwrap();
+        let b = to_canonical_json(&p).unwrap();
         assert_eq!(a, b);
         assert!(a.ends_with('\n'));
         assert!(a.contains("\n  \"schema_version\": 1"));

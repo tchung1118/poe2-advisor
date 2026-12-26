@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 
 mise trust --yes
 mise install
-cargo build --release
+mise exec -- cargo build --release
 
 DATA="${POE2A_DATA:-$HOME/.local/share/poe2a}"
 mkdir -p "$DATA"

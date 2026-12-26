@@ -3,8 +3,8 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 use types::{
-    Build, CiteId, ExpectedValues, GemKind, ItemSpec, RefBuild, Snapshot, SourceKind, load_json,
-    load_toml, to_canonical_json,
+    Build, CiteId, ExpectedValues, GemKind, ItemSpec, PassiveKind, RefBuild, Snapshot, SourceKind,
+    load_json, load_toml, to_canonical_json,
 };
 
 fn path(rel: &str) -> PathBuf {
@@ -58,11 +58,11 @@ fn fixtures_load() {
         assert_eq!(s.game_version, v);
         assert_eq!(s.gems.len(), 3);
         assert_eq!(s.mods.len(), 4);
-        assert_eq!(s.passives.len(), 6);
+        assert_eq!(s.passives.len(), 8);
         assert_eq!(s.stat_translations.len(), 2);
         assert!(s.monsters.contains_key(&82) && s.monsters.contains_key(&83));
         assert!(s.uniques["fx_unique"].drop.restricted);
-        assert_eq!(s.classes["fx_class"].start_node, 1001);
+        assert_eq!(s.classes["fx_class"].start_node, 1000);
         assert_eq!(s.point_budget.level, 90);
         assert!(s.stat_translations.iter().any(|t| t.ids.len() == 2));
         let kinds: Vec<_> = ["fx_spell", "fx_support", "fx_meta"]
@@ -72,7 +72,7 @@ fn fixtures_load() {
         assert_eq!(kinds, [GemKind::Active, GemKind::Support, GemKind::Meta]);
         // Canonical form is what is committed.
         assert_eq!(
-            to_canonical_json(&s).as_bytes(),
+            to_canonical_json(&s).unwrap().as_bytes(),
             read(&format!("snapshot-mini/{v}.json"))
         );
     }
@@ -118,12 +118,21 @@ fn fixtures_are_synthetic() {
 fn builds_resolve() {
     let s = snapshot("1.0.1");
     let item = |i: &ItemSpec| match i {
-        ItemSpec::Unique { unique_id, .. } => {
+        ItemSpec::Unique {
+            unique_id, rolls, ..
+        } => {
             assert!(s.uniques.contains_key(unique_id), "unique {unique_id}");
+            let u = &s.uniques[unique_id];
+            for (stat, v) in rolls {
+                let r = u.stats.iter().find(|m| &m.stat_id == stat);
+                let r = r.unwrap_or_else(|| panic!("roll {stat} not on unique"));
+                assert!((r.min..=r.max).contains(v), "roll {stat}={v} out of range");
+            }
         }
         ItemSpec::Rare { base_id, .. } => {
             assert!(s.bases.contains_key(base_id), "base {base_id}");
         }
+        _ => panic!("unhandled ItemSpec variant"),
     };
     for b in builds() {
         assert_eq!(b.game_version, "1.0.1");
@@ -210,4 +219,46 @@ fn versions_differ_by_one_value() {
             Value::from(125.0)
         )]
     );
+}
+
+#[test]
+fn tree_is_connected_from_class_start() {
+    for v in ["1.0.0", "1.0.1"] {
+        let s = snapshot(v);
+        // Edges are symmetric.
+        for (h, p) in &s.passives {
+            for e in &p.edges {
+                assert!(
+                    s.passives[e].edges.contains(h),
+                    "edge {h}->{e} not symmetric"
+                );
+            }
+        }
+        let start = s.classes["fx_class"].start_node;
+        assert_eq!(s.passives[&start].kind, PassiveKind::ClassStart);
+        assert!(s.passives[&start].ascendancy.is_none());
+        let mut seen = BTreeSet::from([start]);
+        let mut queue = vec![start];
+        while let Some(h) = queue.pop() {
+            for e in &s.passives[&h].edges {
+                if seen.insert(*e) {
+                    queue.push(*e);
+                }
+            }
+        }
+        for (h, p) in &s.passives {
+            if p.ascendancy.is_none() {
+                assert!(seen.contains(h), "passive {h} unreachable from start");
+            } else {
+                assert!(
+                    !seen.contains(h),
+                    "ascendancy passive {h} reachable from start"
+                );
+            }
+        }
+        assert!(s.passives.values().any(|p| {
+            p.kind == PassiveKind::AscendancyStart
+                && p.ascendancy.as_deref() == Some("fx_ascendancy")
+        }));
+    }
 }

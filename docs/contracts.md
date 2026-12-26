@@ -6,14 +6,23 @@
 
 ## Rules
 
-- Changes go in their own PR, touching only `crates/types` and `schemas/`.
-  - **Additive** changes (new optional fields, new enum variants marked
-    `#[non_exhaustive]`) merge quickly.
+- Changes go in their own PR, touching only `crates/types` and `schemas/`,
+  plus purely mechanical compile fix-ups in other crates (e.g. adding the new
+  field to struct literals in tests); nothing else.
+  - **Additive** changes (new optional fields, new variants of a
+    `#[non_exhaustive]` enum) merge quickly. Non-exhaustive (growth sets):
+    SourceKind, PassiveKind, ModGen, GemKind, QueryKind, OpError, ConfigRef,
+    BossKind, CoreTest, Archetype, DefenceStyle, StatFormat, ItemSpec.
+    Closed (a new variant is breaking): ProblemId, ProblemKind, Verdict,
+    SkillRole.
   - **Breaking** changes need agreement from the affected streams, listed in
     the PR.
 - All types are `serde`. JSON schemas are generated into `schemas/` by
   `cargo run -p types --bin gen-schemas`. CI fails if they're stale.
-- Every type carries `schema_version`.
+- Every top-level file type (Snapshot, Build, Evaluation, ExpectedValues,
+  RefBuild) carries `schema_version`.
+- All numbers are finite; producers report an unbounded result (e.g. immune
+  max hit) as `f64::MAX`. `to_canonical_json` rejects NaN and infinities.
 
 ## Provenance
 
@@ -32,10 +41,11 @@ as game numbers (`Status.synthetic` flags a fixture snapshot).
 Snapshot { game_version, built_from: [Source],
   gems:        {id → Gem{ name, tags, kind: active|support|meta, levels: [Level{ stats:{stat_id→num}, cost, … }], cite }},
   skills:      {id → SkillData{ base damage, cast/attack time, types, stats per level, cite }},
+                 // skill base damage lives in SkillLevel.stats
   mods:        {id → Mod{ group, domain, gen: prefix|suffix|implicit|…, tier, ilvl, stats:[{stat_id,min,max}], cite }},
   passives:    {hash → Passive{ name, kind, stats:{stat_id→num}, edges, ascendancy?, cite }},
-  uniques:     {id → Unique{ base, stats, drop: {monsters, areas, restricted}, cite }},
-  bases:       {id → Base{ class, implicit stats, requirements, cite }},
+  uniques:     {id → Unique{ base, stats:[{stat_id,min,max}], drop: {monsters, areas, restricted}, cite }},
+  bases:       {id → Base{ class, implicit stats, properties:{stat_id→num} /* attack time, damage, crit, armour/evasion/ES */, requirements, cite }},
   classes:     {id → Class{ name, start_node: hash, ascendancies:[id], cite }},   // GGG tree export `classes`
   point_budget: PointBudget{ level, passive_points, ascendancy_points, weapon_set_points, cite },  // at level_target (90)
   stat_translations: [StatTranslation],  // RePoE stat_translations/*.json, English only, kept in RePoE's shape:
@@ -61,7 +71,7 @@ Build { schema_version, id, name, game_version, class, ascendancy, level_target 
   config: ConfigRef /* "standard:pinnacle" | "standard:map_t15" */,
   provenance:[CiteId], estimated_cost?: Cost /* reserved for goal 2 */ }
 
-ItemSpec = Unique{ unique_id, core?: {reason, test} }
+ItemSpec = Unique{ unique_id, rolls:{stat_id→num} /* actual rolled values; default {} */, core?: {reason, test} }
          | Rare{ base_id, mods:[{ stat_id, value, mod_id?, tier?, core_mod: bool }] }
 ```
 

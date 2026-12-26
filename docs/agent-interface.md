@@ -11,7 +11,7 @@
 | `status` | Snapshots on disk, game version, freshness |
 | `query` | Gems, mods, passives, uniques by id or name, with cite_ids |
 | `import` | PoB code → Build + coverage + unmatched lines |
-| `evaluate` | Build → problem table ([problems-and-bar.md](problems-and-bar.md)) with values, thresholds, pass/fail |
+| `evaluate` | Build → problem table ([problems-and-bar.md](problems-and-bar.md)) with values, thresholds, pass/fail; the `config` argument overrides `Build.config` (same for `explain`) |
 | `explain` | Build + number name → Breakdown tree |
 | `suggest` | asc/skill → Build + evaluation + PoB code + report (`--time-budget`) |
 | `compare` | Two builds, or one build on two snapshots (`snapshot_a`/`snapshot_b`) → Δ per problem |

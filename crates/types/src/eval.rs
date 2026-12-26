@@ -188,4 +188,53 @@ mod tests {
         let s = serde_json::to_string(&top).unwrap();
         assert_eq!(serde_json::from_str::<Breakdown>(&s).unwrap(), top);
     }
+
+    #[test]
+    fn evaluation_roundtrip_with_problems() {
+        let bd = |v: f64| Breakdown {
+            label: "p".into(),
+            formula: "x".into(),
+            value: v,
+            inputs: vec![],
+            children: vec![],
+        };
+        let ev = Evaluation {
+            schema_version: 1,
+            build_id: "b".into(),
+            snapshot: "1.0.1".into(),
+            config: ConfigRef::StandardPinnacle,
+            coverage: Coverage {
+                ratio: 1.0,
+                unsupported: vec![],
+                verdict: Verdict::Ok,
+            },
+            problems: BTreeMap::from([
+                (
+                    ProblemId::BossDps,
+                    ProblemResult {
+                        value: 1234.5,
+                        threshold: None,
+                        pass: None,
+                        kind: ProblemKind::Objective,
+                        breakdown: bd(1234.5),
+                    },
+                ),
+                (
+                    ProblemId::MaxHit,
+                    ProblemResult {
+                        value: f64::MAX,
+                        threshold: Some(5000.0),
+                        pass: Some(true),
+                        kind: ProblemKind::Gate,
+                        breakdown: bd(f64::MAX),
+                    },
+                ),
+            ]),
+            numbers: BTreeMap::new(),
+        };
+        let json = crate::to_canonical_json(&ev).unwrap();
+        assert!(json.contains("\"P5\"") && json.contains("\"P3\""), "{json}");
+        let back: Evaluation = crate::load_json(json.as_bytes()).unwrap();
+        assert_eq!(back, ev);
+    }
 }
