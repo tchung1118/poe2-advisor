@@ -297,7 +297,7 @@ mod tests {
     #[test]
     fn snapshot_roundtrip() {
         let a = load();
-        let out = to_canonical_json(&a);
+        let out = to_canonical_json(&a).unwrap();
         let b: Snapshot = load_json(out.as_bytes()).unwrap();
         assert_eq!(a, b);
         assert_eq!(a.schema_version(), 1);
@@ -306,7 +306,7 @@ mod tests {
     #[test]
     fn float_exact() {
         let a = load();
-        let b: Snapshot = load_json(to_canonical_json(&a).as_bytes()).unwrap();
+        let b: Snapshot = load_json(to_canonical_json(&a).unwrap().as_bytes()).unwrap();
         assert!(b.monsters[&1].physical_damage == 9.15999984741211);
     }
 
@@ -332,7 +332,7 @@ mod tests {
             line.index_handlers,
             [vec!["divide_by_one_hundred".to_string()], vec![]]
         );
-        let back: StatTranslation = serde_json::from_str(&to_canonical_json(&t)).unwrap();
+        let back: StatTranslation = serde_json::from_str(&to_canonical_json(&t).unwrap()).unwrap();
         assert_eq!(t, back);
         let plus: StatFormat = serde_json::from_str(r#""+#""#).unwrap();
         assert_eq!(plus, StatFormat::PlusHash);
@@ -341,8 +341,8 @@ mod tests {
     #[test]
     fn deterministic_bytes() {
         let a = load();
-        let s1 = to_canonical_json(&a);
-        assert_eq!(s1, to_canonical_json(&a));
+        let s1 = to_canonical_json(&a).unwrap();
+        assert_eq!(s1, to_canonical_json(&a).unwrap());
 
         // Check the raw text: parsing into serde_json::Value would re-sort keys and hide regressions.
         let at = |from: usize, needle: &str| {

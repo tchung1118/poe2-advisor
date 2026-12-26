@@ -72,7 +72,7 @@ fn fixtures_load() {
         assert_eq!(kinds, [GemKind::Active, GemKind::Support, GemKind::Meta]);
         // Canonical form is what is committed.
         assert_eq!(
-            to_canonical_json(&s).as_bytes(),
+            to_canonical_json(&s).unwrap().as_bytes(),
             read(&format!("snapshot-mini/{v}.json"))
         );
     }

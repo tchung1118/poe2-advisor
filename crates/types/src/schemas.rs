@@ -11,7 +11,7 @@ macro_rules! entry {
     ($t:ty) => {
         (
             concat!(stringify!($t), ".schema.json"),
-            to_canonical_json(&schema_for!($t)),
+            to_canonical_json(&schema_for!($t)).expect("schemas contain no floats"),
         )
     };
 }
