@@ -81,9 +81,12 @@ pub struct CompareRequest {
     pub a: Build,
     /// With `b = None`, compares build `a` on `snapshot_a` against `a` on
     /// `snapshot_b` (game versions; `None` means current).
+    /// With `b = Some`, `a` is evaluated on `snapshot_a` and `b` on `snapshot_b`
+    /// (`None` means current).
     pub b: Option<Build>,
     pub snapshot_a: Option<String>,
     pub snapshot_b: Option<String>,
+    /// Overrides each build's own `Build.config` for both evaluations.
     pub config: ConfigRef,
 }
 

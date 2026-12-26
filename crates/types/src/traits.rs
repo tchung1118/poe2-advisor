@@ -45,7 +45,9 @@ pub trait Ops: Send + Sync {
     fn status(&self) -> OpResult<Status>;
     fn query(&self, query: &Query) -> OpResult<QueryResult>;
     fn import(&self, pob_code: &str) -> OpResult<Imported>;
+    /// `config` overrides `Build.config`.
     fn evaluate(&self, build: &Build, config: ConfigRef) -> OpResult<Evaluation>;
+    /// `config` overrides `Build.config`.
     fn explain(&self, build: &Build, config: ConfigRef, number: &str) -> OpResult<Breakdown>;
     fn suggest(&self, request: &SuggestRequest) -> OpResult<Suggestion>;
     fn compare(&self, request: &CompareRequest) -> OpResult<Comparison>;
