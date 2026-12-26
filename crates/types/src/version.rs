@@ -28,9 +28,11 @@ fn check_version(found: Option<u64>, present: bool) -> Result<(), LoadError> {
     if !present {
         return Err(LoadError::MissingSchemaVersion);
     }
-    let found = found
-        .and_then(|v| u32::try_from(v).ok())
-        .ok_or_else(|| LoadError::Parse("schema_version must be a non-negative integer".into()))?;
+    let found = found.and_then(|v| u32::try_from(v).ok()).ok_or_else(|| {
+        LoadError::Parse(format!(
+            "schema_version must be an integer in u32 range (this build supports {SCHEMA_VERSION})"
+        ))
+    })?;
     if found != SCHEMA_VERSION {
         return Err(LoadError::UnsupportedSchemaVersion {
             found,
@@ -123,6 +125,21 @@ mod tests {
             msg,
             "unsupported schema_version 999 (this build supports 1)"
         );
+    }
+
+    #[test]
+    fn rejects_out_of_range_or_non_integer_version() {
+        for doc in [
+            r#"{"schema_version":5000000000,"x":1}"#,
+            r#"{"schema_version":1.5,"x":1}"#,
+        ] {
+            let err = load_json::<Probe>(doc.as_bytes()).unwrap_err();
+            assert_eq!(
+                err.to_string(),
+                "parse error: schema_version must be an integer in u32 range (this build supports 1)",
+                "{doc}"
+            );
+        }
     }
 
     #[test]
