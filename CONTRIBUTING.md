@@ -58,7 +58,7 @@ missing input. When the input merges, switch it on in a small PR.
    cargo test --workspace
    scripts/check-docs .
    ```
-3. Keep docs within budget ([work-plan.md](docs/work-plan.md#doc-size-budgets)).
+3. Keep docs within budget ([work-plan.md](docs/work-plan.md#doc-size-budgets-ci-checked)).
    A brief is at most 3 KB.
 4. Describe in the PR which "Done when" items it satisfies.
 
