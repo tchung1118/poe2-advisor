@@ -173,6 +173,16 @@ mod tests {
     }
 
     #[test]
+    fn item_spec_rejects_unknown_field_and_rarity() {
+        let bad_field = r#"{"rarity":"unique","unique_id":"x","core":null,"extra":1}"#;
+        assert!(serde_json::from_str::<ItemSpec>(bad_field).is_err());
+        let bad_rare = r#"{"rarity":"rare","base_id":"b","mods":[],"extra":1}"#;
+        assert!(serde_json::from_str::<ItemSpec>(bad_rare).is_err());
+        let bad_rarity = r#"{"rarity":"magic","base_id":"b","mods":[]}"#;
+        assert!(serde_json::from_str::<ItemSpec>(bad_rarity).is_err());
+    }
+
+    #[test]
     fn skill_role_snake_case() {
         assert_eq!(serde_json::to_string(&SkillRole::Boss).unwrap(), "\"boss\"");
         assert_eq!(
