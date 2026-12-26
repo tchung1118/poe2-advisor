@@ -37,6 +37,7 @@ impl Versioned for Snapshot {
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum GemKind {
     Active,
     Support,
@@ -81,6 +82,7 @@ pub struct SkillLevel {
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum ModGen {
     Prefix,
     Suffix,
@@ -112,6 +114,7 @@ pub struct ModStat {
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum PassiveKind {
     Normal,
     Notable,
@@ -222,6 +225,7 @@ pub struct StatCondition {
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum StatFormat {
     #[serde(rename = "#")]
     Hash,

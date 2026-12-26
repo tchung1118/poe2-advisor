@@ -84,6 +84,7 @@ pub struct SupportRef {
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
 #[serde(tag = "rarity", rename_all = "snake_case", deny_unknown_fields)]
+#[non_exhaustive]
 pub enum ItemSpec {
     Unique {
         unique_id: String,
@@ -104,6 +105,7 @@ pub struct CoreReason {
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum CoreTest {
     GrantsMechanism,
     RemovalBreaks,
@@ -121,6 +123,7 @@ pub struct ItemMod {
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ConfigRef {
     #[serde(rename = "standard:pinnacle")]
     StandardPinnacle,

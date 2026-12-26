@@ -18,6 +18,7 @@ pub struct Status {
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum QueryKind {
     Gem,
     Mod,

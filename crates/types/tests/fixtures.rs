@@ -124,6 +124,7 @@ fn builds_resolve() {
         ItemSpec::Rare { base_id, .. } => {
             assert!(s.bases.contains_key(base_id), "base {base_id}");
         }
+        _ => panic!("unhandled ItemSpec variant"),
     };
     for b in builds() {
         assert_eq!(b.game_version, "1.0.1");

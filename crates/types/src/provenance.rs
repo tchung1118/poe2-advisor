@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
     Serialize, Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash,
 )]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum SourceKind {
     Repoe,
     GggTree,

@@ -7,8 +7,12 @@
 ## Rules
 
 - Changes go in their own PR, touching only `crates/types` and `schemas/`.
-  - **Additive** changes (new optional fields, new enum variants marked
-    `#[non_exhaustive]`) merge quickly.
+  - **Additive** changes (new optional fields, new variants of a
+    `#[non_exhaustive]` enum) merge quickly. Non-exhaustive (growth sets):
+    SourceKind, PassiveKind, ModGen, GemKind, QueryKind, OpError, ConfigRef,
+    BossKind, CoreTest, Archetype, DefenceStyle, StatFormat, ItemSpec.
+    Closed (a new variant is breaking): ProblemId, ProblemKind, Verdict,
+    SkillRole.
   - **Breaking** changes need agreement from the affected streams, listed in
     the PR.
 - All types are `serde`. JSON schemas are generated into `schemas/` by

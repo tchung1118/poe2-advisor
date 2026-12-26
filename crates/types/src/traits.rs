@@ -27,6 +27,7 @@ pub struct WithEvidence<T> {
 pub type OpResult<T> = Result<WithEvidence<T>, OpError>;
 
 #[derive(thiserror::Error, Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum OpError {
     #[error("not found: {0}")]
     NotFound(String),
