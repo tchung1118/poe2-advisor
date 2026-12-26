@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RefBuild",
+  "type": "object",
+  "properties": {
+    "archetype": {
+      "$ref": "#/$defs/Archetype"
+    },
+    "collected": {
+      "description": "YYYY-MM-DD.",
+      "type": "string"
+    },
+    "core_uniques": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CoreUniqueMark"
+      }
+    },
+    "defence_style": {
+      "$ref": "#/$defs/DefenceStyle"
+    },
+    "game_version": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "pob_code": {
+      "type": "string"
+    },
+    "roles": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "$ref": "#/$defs/SkillRole"
+      }
+    },
+    "schema_version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "source_url": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "pob_code",
+    "game_version",
+    "source_url",
+    "collected",
+    "archetype",
+    "defence_style",
+    "core_uniques"
+  ],
+  "$defs": {
+    "Archetype": {
+      "type": "string",
+      "enum": [
+        "hit_attack",
+        "hit_spell",
+        "dot",
+        "trigger"
+      ]
+    },
+    "CoreUniqueMark": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "reason"
+      ]
+    },
+    "DefenceStyle": {
+      "type": "string",
+      "enum": [
+        "life_armour",
+        "es_evasion",
+        "hybrid",
+        "other"
+      ]
+    },
+    "SkillRole": {
+      "type": "string",
+      "enum": [
+        "boss",
+        "clear",
+        "both",
+        "utility"
+      ]
+    }
+  }
+}

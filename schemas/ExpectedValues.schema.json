@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ExpectedValues",
+  "type": "object",
+  "properties": {
+    "build_id": {
+      "type": "string"
+    },
+    "config": {
+      "$ref": "#/$defs/ConfigRef"
+    },
+    "numbers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "format": "double"
+      }
+    },
+    "overrides": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Override"
+      }
+    },
+    "pob_tag": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "build_id",
+    "pob_tag",
+    "config",
+    "numbers",
+    "overrides"
+  ],
+  "$defs": {
+    "CiteId": {
+      "description": "Citation id, formatted `{kind}@{ref}:{path}#{key}` with separators escaped.",
+      "type": "string"
+    },
+    "ConfigRef": {
+      "type": "string",
+      "enum": [
+        "standard:pinnacle",
+        "standard:map_t15"
+      ]
+    },
+    "Override": {
+      "type": "object",
+      "properties": {
+        "cite": {
+          "$ref": "#/$defs/CiteId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "value",
+        "reason",
+        "cite"
+      ]
+    }
+  }
+}

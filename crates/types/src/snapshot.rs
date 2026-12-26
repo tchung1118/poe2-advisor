@@ -23,7 +23,9 @@ pub struct Snapshot {
     pub passives: BTreeMap<u32, Passive>,
     pub uniques: BTreeMap<String, Unique>,
     pub bases: BTreeMap<String, Base>,
-    pub stat_text: BTreeMap<String, Vec<StatTemplate>>,
+    pub classes: BTreeMap<String, Class>,
+    pub point_budget: PointBudget,
+    pub stat_translations: Vec<StatTranslation>,
     pub monsters: BTreeMap<u32, MonsterStats>,
 }
 
@@ -171,9 +173,62 @@ pub struct Requirements {
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
-pub struct StatTemplate {
+pub struct Class {
+    pub id: String,
+    pub name: String,
+    pub start_node: u32,
+    pub ascendancies: Vec<String>,
+    pub cite: CiteId,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct PointBudget {
+    pub level: u32,
+    pub passive_points: u32,
+    pub ascendancy_points: u32,
+    pub weapon_set_points: u32,
+    pub cite: CiteId,
+}
+
+/// RePoE stat-description entry, English only. `conditions`, `formats` and
+/// `index_handlers` in each line have one element per id, in `ids` order.
+#[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct StatTranslation {
+    pub ids: Vec<String>,
+    pub hidden: bool,
+    pub source_file: String,
+    pub lines: Vec<TranslationLine>,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct TranslationLine {
+    pub conditions: Vec<StatCondition>,
+    pub formats: Vec<StatFormat>,
+    pub index_handlers: Vec<Vec<String>>,
     pub text: String,
-    pub condition: Option<String>,
+    pub reminder_text: Option<String>,
+    pub is_markup: bool,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct StatCondition {
+    pub min: Option<f64>,
+    pub max: Option<f64>,
+    pub negated: bool,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StatFormat {
+    #[serde(rename = "#")]
+    Hash,
+    #[serde(rename = "+#")]
+    PlusHash,
+    #[serde(rename = "ignore")]
+    Ignore,
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
@@ -218,7 +273,13 @@ mod tests {
   "bases": {"Ring": {"id": "Ring", "class": "ring", "implicit_stats": {"life": 2.0},
     "requirements": {"level": 1, "str": 0, "dex": 0, "int": 0},
     "cite": "repoe@abc123:bases.json#Ring"}},
-  "stat_text": {"life": [{"text": "+# to life", "condition": null}]},
+  "classes": {"Witch": {"id": "Witch", "name": "Witch", "start_node": 4294967294,
+    "ascendancies": ["Infernalist"], "cite": "repoe@abc123:classes.json#Witch"}},
+  "point_budget": {"level": 100, "passive_points": 123, "ascendancy_points": 8,
+    "weapon_set_points": 24, "cite": "repoe@abc123:budget.json#budget"},
+  "stat_translations": [{"ids": ["life"], "hidden": false, "source_file": "stat_descriptions.json",
+    "lines": [{"conditions": [{"min": 1, "max": null, "negated": false}], "formats": ["+#"],
+      "index_handlers": [[]], "text": "{0} to life", "reminder_text": null, "is_markup": false}]}],
   "monsters": {"1": {"life": 100.0, "armour": 1.0, "evasion": 2.0, "accuracy": 3.0,
     "physical_damage": 9.15999984741211},
     "10": {"life": 110.0, "armour": 1.0, "evasion": 2.0, "accuracy": 3.0, "physical_damage": 1.0},
@@ -252,6 +313,28 @@ mod tests {
     }
 
     #[test]
+    fn multi_stat_translation() {
+        let json = r##"{"ids": ["a", "b"], "hidden": true, "source_file": "x.json",
+            "lines": [{"conditions": [{"min": 1.0, "max": null, "negated": false},
+                {"min": null, "max": null, "negated": true}],
+              "formats": ["#", "ignore"], "index_handlers": [["divide_by_one_hundred"], []],
+              "text": "{0} a", "reminder_text": "r", "is_markup": false}]}"##;
+        let t: StatTranslation = serde_json::from_str(json).unwrap();
+        assert_eq!(t.ids.len(), 2);
+        let line = &t.lines[0];
+        assert_eq!(line.conditions.len(), 2);
+        assert_eq!(line.formats, [StatFormat::Hash, StatFormat::Ignore]);
+        assert_eq!(
+            line.index_handlers,
+            [vec!["divide_by_one_hundred".to_string()], vec![]]
+        );
+        let back: StatTranslation = serde_json::from_str(&to_canonical_json(&t)).unwrap();
+        assert_eq!(t, back);
+        let plus: StatFormat = serde_json::from_str(r#""+#""#).unwrap();
+        assert_eq!(plus, StatFormat::PlusHash);
+    }
+
+    #[test]
     fn deterministic_bytes() {
         let a = load();
         let s1 = to_canonical_json(&a);
@@ -276,7 +359,9 @@ mod tests {
             "passives",
             "uniques",
             "bases",
-            "stat_text",
+            "classes",
+            "point_budget",
+            "stat_translations",
             "monsters",
         ] {
             pos = at(pos, &format!("\n  \"{key}\":")) + 1;

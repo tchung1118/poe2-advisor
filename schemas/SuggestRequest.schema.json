@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SuggestRequest",
+  "type": "object",
+  "properties": {
+    "ascendancy": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "skill": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "time_budget_s": {
+      "type": "integer",
+      "format": "uint32",
+      "default": 60,
+      "minimum": 0
+    }
+  },
+  "additionalProperties": false
+}

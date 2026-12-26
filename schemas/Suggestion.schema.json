@@ -1,0 +1,644 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Suggestion",
+  "type": "object",
+  "properties": {
+    "build": {
+      "$ref": "#/$defs/Build"
+    },
+    "evaluation": {
+      "$ref": "#/$defs/Evaluation"
+    },
+    "pob_code": {
+      "type": "string"
+    },
+    "report_md": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "build",
+    "evaluation",
+    "pob_code",
+    "report_md"
+  ],
+  "$defs": {
+    "Breakdown": {
+      "type": "object",
+      "properties": {
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Breakdown"
+          }
+        },
+        "formula": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Input"
+          }
+        },
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "formula",
+        "value",
+        "inputs",
+        "children"
+      ]
+    },
+    "Build": {
+      "type": "object",
+      "properties": {
+        "ascendancy": {
+          "type": "string"
+        },
+        "class": {
+          "type": "string"
+        },
+        "config": {
+          "$ref": "#/$defs/ConfigRef"
+        },
+        "estimated_cost": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cost"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "game_version": {
+          "type": "string"
+        },
+        "gear": {
+          "description": "PoB2 slot name to item.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/ItemSpec"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "level_target": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "name": {
+          "type": "string"
+        },
+        "provenance": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CiteId"
+          }
+        },
+        "schema_version": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SkillGroup"
+          }
+        },
+        "tree": {
+          "$ref": "#/$defs/Tree"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "id",
+        "name",
+        "game_version",
+        "class",
+        "ascendancy",
+        "level_target",
+        "tree",
+        "skills",
+        "gear",
+        "config",
+        "provenance"
+      ]
+    },
+    "CiteId": {
+      "description": "Citation id, formatted `{kind}@{ref}:{path}#{key}` with separators escaped.",
+      "type": "string"
+    },
+    "ConfigRef": {
+      "type": "string",
+      "enum": [
+        "standard:pinnacle",
+        "standard:map_t15"
+      ]
+    },
+    "CoreReason": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string"
+        },
+        "test": {
+          "$ref": "#/$defs/CoreTest"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "reason",
+        "test"
+      ]
+    },
+    "CoreTest": {
+      "type": "string",
+      "enum": [
+        "grants_mechanism",
+        "removal_breaks",
+        "curated"
+      ]
+    },
+    "Cost": {
+      "description": "Reserved for goal 2; nothing reads it.",
+      "type": "object",
+      "properties": {
+        "divines": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Coverage": {
+      "type": "object",
+      "properties": {
+        "ratio": {
+          "type": "number",
+          "format": "double"
+        },
+        "unsupported": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Unsupported"
+          }
+        },
+        "verdict": {
+          "$ref": "#/$defs/Verdict"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "ratio",
+        "unsupported",
+        "verdict"
+      ]
+    },
+    "Evaluation": {
+      "type": "object",
+      "properties": {
+        "build_id": {
+          "type": "string"
+        },
+        "config": {
+          "$ref": "#/$defs/ConfigRef"
+        },
+        "coverage": {
+          "$ref": "#/$defs/Coverage"
+        },
+        "numbers": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Number"
+          }
+        },
+        "problems": {
+          "type": "object",
+          "properties": {
+            "P1": {
+              "$ref": "#/$defs/ProblemResult"
+            },
+            "P2": {
+              "$ref": "#/$defs/ProblemResult"
+            },
+            "P3": {
+              "$ref": "#/$defs/ProblemResult"
+            },
+            "P4": {
+              "$ref": "#/$defs/ProblemResult"
+            },
+            "P5": {
+              "$ref": "#/$defs/ProblemResult"
+            },
+            "P6": {
+              "$ref": "#/$defs/ProblemResult"
+            },
+            "P7": {
+              "$ref": "#/$defs/ProblemResult"
+            },
+            "P8": {
+              "$ref": "#/$defs/ProblemResult"
+            }
+          },
+          "additionalProperties": false
+        },
+        "schema_version": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "snapshot": {
+          "description": "The snapshot's `game_version`.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "build_id",
+        "snapshot",
+        "config",
+        "coverage",
+        "problems",
+        "numbers"
+      ]
+    },
+    "GemRef": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "level": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "quality": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "level",
+        "quality"
+      ]
+    },
+    "Input": {
+      "type": "object",
+      "properties": {
+        "cite": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CiteId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "value"
+      ]
+    },
+    "ItemMod": {
+      "type": "object",
+      "properties": {
+        "core_mod": {
+          "type": "boolean"
+        },
+        "mod_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stat_id": {
+          "type": "string"
+        },
+        "tier": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "value": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "stat_id",
+        "value",
+        "core_mod"
+      ]
+    },
+    "ItemSpec": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "core": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/CoreReason"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "rarity": {
+              "type": "string",
+              "const": "unique"
+            },
+            "unique_id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "rarity",
+            "unique_id"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "base_id": {
+              "type": "string"
+            },
+            "mods": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ItemMod"
+              }
+            },
+            "rarity": {
+              "type": "string",
+              "const": "rare"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "rarity",
+            "base_id",
+            "mods"
+          ]
+        }
+      ]
+    },
+    "JewelSlot": {
+      "type": "object",
+      "properties": {
+        "item": {
+          "$ref": "#/$defs/ItemSpec"
+        },
+        "socket": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "socket",
+        "item"
+      ]
+    },
+    "Number": {
+      "type": "object",
+      "properties": {
+        "breakdown": {
+          "$ref": "#/$defs/Breakdown"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit",
+        "breakdown"
+      ]
+    },
+    "ProblemKind": {
+      "type": "string",
+      "enum": [
+        "gate",
+        "objective"
+      ]
+    },
+    "ProblemResult": {
+      "type": "object",
+      "properties": {
+        "breakdown": {
+          "$ref": "#/$defs/Breakdown"
+        },
+        "kind": {
+          "$ref": "#/$defs/ProblemKind"
+        },
+        "pass": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "threshold": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "value": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "kind",
+        "breakdown"
+      ]
+    },
+    "SkillGroup": {
+      "type": "object",
+      "properties": {
+        "gem": {
+          "$ref": "#/$defs/GemRef"
+        },
+        "role": {
+          "$ref": "#/$defs/SkillRole"
+        },
+        "supports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SupportRef"
+          }
+        },
+        "weapon_set": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "gem",
+        "supports"
+      ]
+    },
+    "SkillRole": {
+      "type": "string",
+      "enum": [
+        "boss",
+        "clear",
+        "both",
+        "utility"
+      ]
+    },
+    "SupportRef": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "level": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "level"
+      ]
+    },
+    "Tree": {
+      "type": "object",
+      "properties": {
+        "ascendancy_nodes": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "jewels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/JewelSlot"
+          }
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "weapon_set_nodes": {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^\\d+$": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "uint32",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "nodes",
+        "ascendancy_nodes",
+        "weapon_set_nodes",
+        "jewels"
+      ]
+    },
+    "Unsupported": {
+      "type": "object",
+      "properties": {
+        "matters": {
+          "type": "boolean"
+        },
+        "source_slot": {
+          "type": "string"
+        },
+        "stat_id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "stat_id",
+        "text",
+        "source_slot",
+        "matters"
+      ]
+    },
+    "Verdict": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "cant_evaluate"
+      ]
+    }
+  }
+}

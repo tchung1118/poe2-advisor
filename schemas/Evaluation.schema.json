@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Evaluation",
+  "type": "object",
+  "properties": {
+    "build_id": {
+      "type": "string"
+    },
+    "config": {
+      "$ref": "#/$defs/ConfigRef"
+    },
+    "coverage": {
+      "$ref": "#/$defs/Coverage"
+    },
+    "numbers": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Number"
+      }
+    },
+    "problems": {
+      "type": "object",
+      "properties": {
+        "P1": {
+          "$ref": "#/$defs/ProblemResult"
+        },
+        "P2": {
+          "$ref": "#/$defs/ProblemResult"
+        },
+        "P3": {
+          "$ref": "#/$defs/ProblemResult"
+        },
+        "P4": {
+          "$ref": "#/$defs/ProblemResult"
+        },
+        "P5": {
+          "$ref": "#/$defs/ProblemResult"
+        },
+        "P6": {
+          "$ref": "#/$defs/ProblemResult"
+        },
+        "P7": {
+          "$ref": "#/$defs/ProblemResult"
+        },
+        "P8": {
+          "$ref": "#/$defs/ProblemResult"
+        }
+      },
+      "additionalProperties": false
+    },
+    "schema_version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "snapshot": {
+      "description": "The snapshot's `game_version`.",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "build_id",
+    "snapshot",
+    "config",
+    "coverage",
+    "problems",
+    "numbers"
+  ],
+  "$defs": {
+    "Breakdown": {
+      "type": "object",
+      "properties": {
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Breakdown"
+          }
+        },
+        "formula": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Input"
+          }
+        },
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "formula",
+        "value",
+        "inputs",
+        "children"
+      ]
+    },
+    "CiteId": {
+      "description": "Citation id, formatted `{kind}@{ref}:{path}#{key}` with separators escaped.",
+      "type": "string"
+    },
+    "ConfigRef": {
+      "type": "string",
+      "enum": [
+        "standard:pinnacle",
+        "standard:map_t15"
+      ]
+    },
+    "Coverage": {
+      "type": "object",
+      "properties": {
+        "ratio": {
+          "type": "number",
+          "format": "double"
+        },
+        "unsupported": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Unsupported"
+          }
+        },
+        "verdict": {
+          "$ref": "#/$defs/Verdict"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "ratio",
+        "unsupported",
+        "verdict"
+      ]
+    },
+    "Input": {
+      "type": "object",
+      "properties": {
+        "cite": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CiteId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "value"
+      ]
+    },
+    "Number": {
+      "type": "object",
+      "properties": {
+        "breakdown": {
+          "$ref": "#/$defs/Breakdown"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit",
+        "breakdown"
+      ]
+    },
+    "ProblemKind": {
+      "type": "string",
+      "enum": [
+        "gate",
+        "objective"
+      ]
+    },
+    "ProblemResult": {
+      "type": "object",
+      "properties": {
+        "breakdown": {
+          "$ref": "#/$defs/Breakdown"
+        },
+        "kind": {
+          "$ref": "#/$defs/ProblemKind"
+        },
+        "pass": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "threshold": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "value": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "kind",
+        "breakdown"
+      ]
+    },
+    "Unsupported": {
+      "type": "object",
+      "properties": {
+        "matters": {
+          "type": "boolean"
+        },
+        "source_slot": {
+          "type": "string"
+        },
+        "stat_id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "stat_id",
+        "text",
+        "source_slot",
+        "matters"
+      ]
+    },
+    "Verdict": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "cant_evaluate"
+      ]
+    }
+  }
+}
