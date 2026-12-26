@@ -19,7 +19,8 @@
     the PR.
 - All types are `serde`. JSON schemas are generated into `schemas/` by
   `cargo run -p types --bin gen-schemas`. CI fails if they're stale.
-- Every type carries `schema_version`.
+- Every top-level file type (Snapshot, Build, Evaluation, ExpectedValues,
+  RefBuild) carries `schema_version`.
 - All numbers are finite; producers report an unbounded result (e.g. immune
   max hit) as `f64::MAX`. `to_canonical_json` rejects NaN and infinities.
 
