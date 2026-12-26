@@ -117,6 +117,14 @@
             "format": "double"
           }
         },
+        "properties": {
+          "description": "Base properties from RePoE base_items: attack time, damage, crit, armour/evasion/ES.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "format": "double"
+          }
+        },
         "requirements": {
           "$ref": "#/$defs/Requirements"
         }
@@ -126,6 +134,7 @@
         "id",
         "class",
         "implicit_stats",
+        "properties",
         "requirements",
         "cite"
       ]
@@ -751,10 +760,9 @@
           "type": "string"
         },
         "stats": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "number",
-            "format": "double"
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ModStat"
           }
         }
       },

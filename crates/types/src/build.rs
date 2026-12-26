@@ -88,6 +88,9 @@ pub struct SupportRef {
 pub enum ItemSpec {
     Unique {
         unique_id: String,
+        /// The item's actual rolled values by stat id (each within the unique's min..max).
+        #[serde(default)]
+        rolls: BTreeMap<String, f64>,
         core: Option<CoreReason>,
     },
     Rare {
@@ -163,7 +166,8 @@ mod tests {
             i,
             ItemSpec::Unique {
                 unique_id: "x".into(),
-                core: None
+                core: None,
+                rolls: BTreeMap::new()
             }
         );
     }
@@ -200,6 +204,7 @@ mod tests {
         };
         let uniq = ItemSpec::Unique {
             unique_id: "u1".into(),
+            rolls: [("life".to_string(), 1.5)].into(),
             core: Some(CoreReason {
                 reason: "grants mechanism".into(),
                 test: CoreTest::GrantsMechanism,

@@ -118,8 +118,16 @@ fn fixtures_are_synthetic() {
 fn builds_resolve() {
     let s = snapshot("1.0.1");
     let item = |i: &ItemSpec| match i {
-        ItemSpec::Unique { unique_id, .. } => {
+        ItemSpec::Unique {
+            unique_id, rolls, ..
+        } => {
             assert!(s.uniques.contains_key(unique_id), "unique {unique_id}");
+            let u = &s.uniques[unique_id];
+            for (stat, v) in rolls {
+                let r = u.stats.iter().find(|m| &m.stat_id == stat);
+                let r = r.unwrap_or_else(|| panic!("roll {stat} not on unique"));
+                assert!((r.min..=r.max).contains(v), "roll {stat}={v} out of range");
+            }
         }
         ItemSpec::Rare { base_id, .. } => {
             assert!(s.bases.contains_key(base_id), "base {base_id}");

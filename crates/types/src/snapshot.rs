@@ -142,7 +142,7 @@ pub struct Unique {
     pub id: String,
     pub name: String,
     pub base: String,
-    pub stats: Stats,
+    pub stats: Vec<ModStat>,
     pub drop: DropInfo,
     pub cite: CiteId,
 }
@@ -161,6 +161,8 @@ pub struct Base {
     pub id: String,
     pub class: String,
     pub implicit_stats: Stats,
+    /// Base properties from RePoE base_items: attack time, damage, crit, armour/evasion/ES.
+    pub properties: Stats,
     pub requirements: Requirements,
     pub cite: CiteId,
 }
@@ -271,10 +273,10 @@ mod tests {
     "stats": {"life": 5.0}, "edges": [1, 2], "ascendancy": null,
     "cite": "ggg_tree@v1:tree.json#4294967295"}},
   "uniques": {"Zalatl": {"id": "Zalatl", "name": "Zalatl", "base": "Ring",
-    "stats": {"life": 1.0},
+    "stats": [{"stat_id": "life", "min": 1.0, "max": 2.0}],
     "drop": {"monsters": ["Boss"], "areas": ["Act1"], "restricted": false},
     "cite": "repoe@abc123:uniques.json#Zalatl"}},
-  "bases": {"Ring": {"id": "Ring", "class": "ring", "implicit_stats": {"life": 2.0},
+  "bases": {"Ring": {"id": "Ring", "class": "ring", "implicit_stats": {"life": 2.0}, "properties": {"attack_time": 1.2},
     "requirements": {"level": 1, "str": 0, "dex": 0, "int": 0},
     "cite": "repoe@abc123:bases.json#Ring"}},
   "classes": {"Witch": {"id": "Witch", "name": "Witch", "start_node": 4294967294,

@@ -399,9 +399,13 @@
       "id": "fx_unique",
       "name": "Fx Unique Ring",
       "base": "fx_base",
-      "stats": {
-        "fx_spell_damage_pct": 35.0
-      },
+      "stats": [
+        {
+          "stat_id": "fx_spell_damage_pct",
+          "min": 30.0,
+          "max": 40.0
+        }
+      ],
       "drop": {
         "monsters": [
           "fx_boss"
@@ -420,6 +424,9 @@
       "class": "fx_ring",
       "implicit_stats": {
         "fx_spirit": 10.0
+      },
+      "properties": {
+        "fx_base_evasion": 20.0
       },
       "requirements": {
         "level": 1,

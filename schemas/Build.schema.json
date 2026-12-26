@@ -207,6 +207,15 @@
               "type": "string",
               "const": "unique"
             },
+            "rolls": {
+              "description": "The item's actual rolled values by stat id (each within the unique's min..max).",
+              "type": "object",
+              "additionalProperties": {
+                "type": "number",
+                "format": "double"
+              },
+              "default": {}
+            },
             "unique_id": {
               "type": "string"
             }

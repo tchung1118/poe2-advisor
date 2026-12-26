@@ -16,7 +16,7 @@
     {"role": "clear", "gem": {"id": "fx_meta", "level": 1, "quality": 0}, "supports": [{"id": "fx_support", "level": 1}], "weapon_set": null}
   ],
   "gear": {
-    "Ring": {"rarity": "unique", "unique_id": "fx_unique", "core": {"reason": "synthetic", "test": "curated"}},
+    "Ring": {"rarity": "unique", "unique_id": "fx_unique", "rolls": {"fx_spell_damage_pct": 35.0}, "core": {"reason": "synthetic", "test": "curated"}},
     "Amulet": {"rarity": "rare", "base_id": "fx_base", "mods": [
       {"stat_id": "fx_life", "value": 45, "mod_id": "fx_prefix", "tier": 1, "core_mod": false}
     ]}
