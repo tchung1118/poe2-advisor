@@ -1,0 +1,80 @@
+#!/bin/sh
+# Doc checks: size budgets, relative links, work-brief front matter.
+# Usage: scripts/check-docs <root>. Prints "<path>: <problem>"; exit 1 on any.
+set -u
+root=${1:-.}
+cd "$root" || exit 2
+problems=$(mktemp)
+trap 'rm -f "$problems"' EXIT
+
+say() { printf '%s: %s\n' "$1" "$2" >>"$problems"; }
+
+size_of() { wc -c <"$1" | tr -d ' '; }
+
+check_fixed() { # file, bytes
+  [ -f "$1" ] || return 0
+  s=$(size_of "$1")
+  [ "$s" -le "$2" ] || say "$1" "over budget ($s > $2 bytes)"
+}
+
+check_header() { # file: Budget: <N> KB in first 10 lines, N <= 12
+  n=$(head -n 10 "$1" | sed -n 's/.*Budget: *\([0-9][0-9]*\) *KB.*/\1/p' | head -n 1)
+  if [ -z "$n" ]; then say "$1" "no Budget header"; return; fi
+  if [ "$n" -gt 12 ]; then say "$1" "budget $n KB exceeds 12 KB cap"; return; fi
+  s=$(size_of "$1")
+  [ "$s" -le $((n * 1024)) ] || say "$1" "over budget ($s > $((n * 1024)) bytes)"
+}
+
+check_links() { # file
+  dir=$(dirname "$1")
+  grep -o '\]([^)]*)' "$1" | sed 's/^](//; s/)$//; s/ .*//; s/#.*//' | sort -u |
+  while IFS= read -r target; do
+    case "$target" in
+      '' | /* | *:*) continue ;;
+    esac
+    [ -e "$dir/$target" ] || say "$1" "broken link $target"
+  done
+}
+
+check_brief() { # file
+  case $(head -n 1 "$1") in
+    ---) ;;
+    *) say "$1" "front matter missing"; return ;;
+  esac
+  fm=$(awk 'NR==1{next} /^---[ \t]*$/{exit} {print}' "$1")
+  for k in id depends_on status; do
+    printf '%s\n' "$fm" | grep -q "^$k:" || say "$1" "front matter missing $k"
+  done
+  st=$(printf '%s\n' "$fm" | sed -n 's/^status: *//p' | head -n 1)
+  if [ -n "$st" ]; then
+    printf '%s\n' "$st" | grep -Eq '^(open|claimed:.+|review|done)$' ||
+      say "$1" "bad status '$st'"
+  fi
+}
+
+files=""
+for f in AGENTS.md README.md docs/overview.md; do
+  check_fixed "$f" "$(case $f in AGENTS.md) echo 5120 ;; README.md) echo 4096 ;; *) echo 5120 ;; esac)"
+  [ -f "$f" ] && files="$files $f"
+done
+
+for f in docs/work/*.md; do
+  [ -f "$f" ] || continue
+  check_fixed "$f" 3072
+  files="$files $f"
+  [ "$(basename "$f")" = README.md ] || check_brief "$f"
+done
+
+for f in docs/*.md docs/later/*.md; do
+  [ -f "$f" ] || continue
+  [ "$f" = docs/overview.md ] && continue
+  check_header "$f"
+  files="$files $f"
+done
+
+for f in $files; do check_links "$f"; done
+
+if [ -s "$problems" ]; then
+  cat "$problems"
+  exit 1
+fi

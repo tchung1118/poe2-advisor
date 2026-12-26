@@ -51,7 +51,7 @@ explains the results.
 - **Contract changes are their own PR**, touching only `crates/types` and
   `schemas/`, with a note on who is affected.
 - **Keep docs small.** Each doc has a size budget, checked by CI
-  ([work-plan.md](docs/work-plan.md#doc-size-budgets)). Link to
+  ([work-plan.md](docs/work-plan.md#doc-size-budgets-ci-checked)). Link to
   other docs instead of copying from them. If you learn something durable,
   put it in the relevant component doc or in `decisions.md`, never only in
   chat or your memory.
