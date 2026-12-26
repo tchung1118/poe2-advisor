@@ -120,6 +120,7 @@ pub enum PassiveKind {
     Notable,
     Keystone,
     JewelSocket,
+    ClassStart,
     AscendancyStart,
     Attribute,
 }
